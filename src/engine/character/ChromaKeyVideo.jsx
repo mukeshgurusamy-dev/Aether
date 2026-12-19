@@ -312,6 +312,8 @@ export default function ChromaKeyVideo({
 
     const renderLoop = () => {
       if (!alive) return;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       if (!document.hidden && video.readyState >= 2) {
         const meta = CLIP_META[propsRef.current.src] || {};
         // Exact Clip 8 stride-boundary seamless loop (0.000s - 3.542s)
@@ -383,8 +385,8 @@ export default function ChromaKeyVideo({
   return (
     <div className={className} style={style}>
       <canvas ref={canvasRef} className="w-full h-full block pointer-events-none" />
-      <video ref={videoRef} className="hidden" muted playsInline preload="auto" crossOrigin="anonymous" />
-      <video ref={preloadVideoRef} className="hidden" muted playsInline preload="auto" crossOrigin="anonymous" />
+      <video ref={videoRef} style={{ display: 'none' }} muted playsInline preload="auto" />
+      <video ref={preloadVideoRef} style={{ display: 'none' }} muted playsInline preload="auto" />
     </div>
   );
 }

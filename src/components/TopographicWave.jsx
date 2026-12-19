@@ -74,7 +74,7 @@ export default function TopographicWave({ daily = [] }) {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-[56px] z-45 px-4 sm:px-10 py-6 bg-gradient-to-t from-[#070b14]/95 via-[#070b14]/82 to-transparent animate-optical-bloom"
+      className="fixed inset-x-0 bottom-[48px] z-45 px-4 sm:px-10 py-6 bg-[#070b14]/94 border-t border-white/15 animate-optical-bloom"
       role="dialog"
       aria-label="7-day temperature topographic wave"
     >

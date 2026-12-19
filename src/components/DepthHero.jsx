@@ -22,6 +22,7 @@ export default function DepthHero({
   const unit = useNowcastStore((s) => s.unit);
   const beat = useNowcastStore((s) => s.beat);
   const zenMode = useNowcastStore((s) => s.zenMode);
+  const labOpen = useNowcastStore((s) => s.labOpen);
 
   const hmsRef = useRef(null);
   const ampmRef = useRef(null);
@@ -48,7 +49,7 @@ export default function DepthHero({
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [activeCity?.timezone, isPreviewMode, previewTimeIso]);
+  }, [activeCity?.timezone, isPreviewMode, previewTimeIso, beat]);
 
   if (beat === 'beat5_game') return null;
 
@@ -57,7 +58,9 @@ export default function DepthHero({
 
   return (
     <section
-      className="fixed top-[62px] sm:top-[72px] inset-x-0 z-25 px-6 sm:px-12 pointer-events-none select-none"
+      className={`fixed inset-x-0 z-25 px-6 sm:px-12 pointer-events-none select-none transition-all duration-300 ${
+        labOpen ? 'top-[106px] sm:top-[112px]' : 'top-[62px] sm:top-[72px]'
+      }`}
       aria-label="Current weather and local city time"
     >
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 max-w-[1440px] mx-auto">

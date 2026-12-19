@@ -18,13 +18,13 @@ export default function AtmosphereLabBar() {
 
   return (
     <div
-      className="fixed top-[58px] inset-x-0 z-45 px-4 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
+      className="fixed top-[54px] inset-x-0 z-45 px-3 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
       role="dialog"
       aria-label="Atmosphere Lab weather simulator"
     >
-      <div className="pointer-events-auto max-w-4xl flex items-center gap-2 overflow-x-auto no-scrollbar px-3 py-2 rounded-full bg-[#070b14]/85 border border-white/20">
-        <span className="text-[10px] font-mono-optical uppercase tracking-widest text-sky-300 pl-1 pr-2 shrink-0">
-          Atmosphere Lab
+      <div className="pointer-events-auto max-w-[94vw] flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-1.5 rounded-full bg-[#070b14]/90 border border-white/20">
+        <span className="text-[10px] font-mono-optical uppercase tracking-widest text-sky-300 pl-1 pr-1.5 shrink-0">
+          Lab
         </span>
         {ATMOSPHERE_PRESETS.map((p) => {
           const active = activePresetId === p.id;
@@ -33,7 +33,7 @@ export default function AtmosphereLabBar() {
               key={p.id}
               type="button"
               onClick={() => applyPreset(p.id)}
-              className={`px-3 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active
                   ? 'bg-white text-[#070b14] font-semibold'
                   : 'text-white/75 hover:text-white hover:bg-white/10'

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { cameraDirector } from './CameraDirector.js';
 import { computeSolarState, synthesizeAtmospherePalette } from './skyPhysics.js';
 import { hardwareGovernor, isMobileDevice } from '../core/HardwareGovernor.js';
@@ -84,6 +85,10 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
 
     const mobile = isMobileDevice();
     const initialCity = useNowcastStore.getState().activeCity;
+
+    if (typeof maplibregl.setWorkerUrl === 'function') {
+      maplibregl.setWorkerUrl(maplibreWorkerUrl);
+    }
 
     const map = new maplibregl.Map({
       container: el,
