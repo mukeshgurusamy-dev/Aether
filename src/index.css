@@ -107,44 +107,6 @@ input[type='range'].optical-fader::-moz-range-thumb {
   box-shadow: 0 0 10px rgba(125, 211, 252, 0.65);
 }
 
-/* Unobtrusive ODbL MapLibre attribution clear of 24h arc, bottom bar, & mobile CTA */
-.maplibregl-ctrl-bottom-right {
-  bottom: 112px !important;
-  right: 12px !important;
-}
-
-@media (max-width: 639px) {
-  .maplibregl-ctrl-bottom-right {
-    bottom: 110px !important;
-    left: 10px !important;
-    right: auto !important;
-  }
-}
-
-.maplibregl-ctrl-attrib {
-  background: rgba(7, 11, 20, 0.42) !important;
-  color: rgba(255, 255, 255, 0.62) !important;
-  font-size: 9px !important;
-  letter-spacing: 0.02em;
-  border-radius: 9999px !important;
-  padding: 2px 24px 2px 8px !important;
-  margin: 0 8px 6px 0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.maplibregl-ctrl-attrib a {
-  color: rgba(255, 255, 255, 0.78) !important;
-}
-
-.maplibregl-ctrl-attrib-button {
-  background-color: transparent !important;
-  filter: invert(1) opacity(0.75);
-}
-
-.maplibregl-canvas {
-  outline: none;
-}
-
 /* Smooth fade-in and subtle pulse utilities */
 @keyframes opticalBloom {
   0% {
