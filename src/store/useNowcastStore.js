@@ -26,14 +26,10 @@ function loadUnit() {
 }
 
 /**
- * Transient non-React mutable state for 60 FPS FrameScheduler, CameraDirector,
- * Ornstein-Uhlenbeck wind gusts, Beat 5 physics, and Trauma² shake.
+ * Transient non-React mutable state for 60 FPS FrameScheduler & Ornstein-Uhlenbeck wind gusts.
  * Mutating fields here triggers ZERO React re-renders.
  */
 export const runtime = {
-  // CameraDirector state
-  cameraMode: 'beat1_arrival',
-  trauma: 0,
   lightningFlash: 0,
   gustWindKmh: 12,
   windDirRad: 0,
@@ -43,70 +39,31 @@ export const runtime = {
   horizonHex: '#8ab4e8',
   fogHex: '#a8c6e8',
   skyBrightness: 0.65,
-  // Live Beat 5 gameplay telemetry pushed cleanly without React churn
-  playerLng: DEFAULT_CITY.longitude,
-  playerLat: DEFAULT_CITY.latitude,
-  playerAlt: 0,
-  playerSpeed: 0,
-  playerBearing: 0,
-  playerHeadingDeg: 0,
-  playerFacing: 1,
-  playerOnGround: true,
-  metersWalked: 0,
-  score: 0,
-  streak: 0,
-  streetName: '',
-  // Projected screen coords (written by FrameScheduler right after map.jumpTo)
-  feetX: 0,
-  feetY: 0,
-  charScale: 1,
-  // Touch joystick vector (-1..1)
-  joyX: 0,
-  joyY: 0,
-  joyActive: false,
-  jumpQueued: false,
-  // Callback hooks wired by mounted engines
   onLightningStrike: null,
-  onPuddleSplash: null,
-  onCollectItem: null,
   onGlassShatter: null,
   onSkidStop: null,
-  onGameHudTick: null,
-  onEqualizerTick: null,
-  onAudioFadeTick: null,
-  // Shared temp-digit canvas ref for Dual-Mode Wet-Glass refraction
   tempDigitsVersion: 0,
   tempText: '29°',
-  // Map instance ref shared between CameraDirector & StreetGameEngine
-  map: null,
-  isMapReady: false,
-  // Reduced motion flag
   reducedMotion:
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
 };
 
 export const useNowcastStore = create((set, get) => ({
-  // City & Weather
   activeCity: DEFAULT_CITY,
   pinnedCities: loadPinned(),
   weatherData: null,
   isLoading: true,
   error: null,
 
-  // 24h Scrubber & Atmosphere Lab (moodist-inspired override/restoreHistory)
-  scrubHourIndex: null, // null = LIVE
+  scrubHourIndex: null,
   activePresetId: 'live',
   overrideHistory: null,
 
-  // 5-Beat App-to-Game Flow
-  // 'beat1_intro' | 'beat2_run' | 'beat3_wave' | 'beat4_cta' | 'beat5_game'
+  // 4-Beat Character Flow: 'beat1_intro' | 'beat2_run' | 'beat3_wave' | 'beat4_idle'
   beat: 'beat1_intro',
-  mapIdleReady: false,
   introSequenceId: 0,
-  hasPlayedFullIntro: false,
 
-  // UI Overlays
   unit: loadUnit(),
   spotlightOpen: false,
   waveOpen: false,
@@ -114,16 +71,13 @@ export const useNowcastStore = create((set, get) => ({
   labOpen: false,
   zenMode: false,
 
-  // Hardware Governor Tier (L3=Ultra, L2=Mobile Default, L1=Thermal Saver, L0=Eco/Low Power)
   qualityTier: 2,
   isLowPower: false,
 
-  // Audio State
   audioEnabled: false,
-  acousticsMode: 'open', // 'open' | 'glass'
+  acousticsMode: 'open',
   audioLevels: { master: 0.72, rain: 0.85, wind: 0.65, thunder: 0.9 },
 
-  // Actions
   setWeatherLoading: () => set({ isLoading: true, error: null }),
   setWeatherError: (error) => set({ isLoading: false, error }),
   setWeatherData: (weatherData) =>
@@ -136,19 +90,16 @@ export const useNowcastStore = create((set, get) => ({
       activePresetId: 'live',
       overrideHistory: null,
       introSequenceId: s.introSequenceId + 1,
-      beat: s.beat === 'beat5_game' ? 'beat1_intro' : 'beat1_intro',
+      beat: 'beat1_intro',
     })),
 
-  setMapIdleReady: (mapIdleReady) => set({ mapIdleReady }),
   setBeat: (beat) => set({ beat }),
   replayIntro: () =>
     set((s) => ({
       beat: 'beat1_intro',
       introSequenceId: s.introSequenceId + 1,
     })),
-  skipToCta: () => set({ beat: 'beat4_cta', hasPlayedFullIntro: true }),
-  enterStreetGame: () => set({ beat: 'beat5_game', waveOpen: false, mixerOpen: false, labOpen: false }),
-  exitStreetGame: () => set({ beat: 'beat4_cta' }),
+  skipToIdle: () => set({ beat: 'beat4_idle' }),
 
   setScrubHour: (idx) => {
     const s = get();
@@ -181,8 +132,8 @@ export const useNowcastStore = create((set, get) => ({
       overrideHistory: history,
       activePresetId: presetId,
       scrubHourIndex: null,
-      beat: s.beat === 'beat5_game' ? 'beat5_game' : 'beat2_run',
-      introSequenceId: s.beat === 'beat5_game' ? s.introSequenceId : s.introSequenceId + 1,
+      beat: 'beat2_run',
+      introSequenceId: s.introSequenceId + 1,
     });
   },
 
@@ -206,9 +157,17 @@ export const useNowcastStore = create((set, get) => ({
 
   togglePinCity: (city) =>
     set((s) => {
-      const exists = s.pinnedCities.some((c) => c.id === city.id || c.name === city.name);
+      const exists = s.pinnedCities.some(
+        (c) =>
+          c.id === city.id ||
+          (c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
+      );
       const next = exists
-        ? s.pinnedCities.filter((c) => c.id !== city.id && c.name !== city.name)
+        ? s.pinnedCities.filter(
+            (c) =>
+              c.id !== city.id &&
+              !(c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
+          )
         : [city, ...s.pinnedCities].slice(0, 5);
       try {
         localStorage.setItem(PINNED_KEY, JSON.stringify(next));

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { frameScheduler } from '../core/FrameScheduler.js';
 import { hardwareGovernor } from '../core/HardwareGovernor.js';
 import { curlNoise2D, OrnsteinUhlenbeckGust } from '../physics/noiseAndWind.js';
-import { cameraDirector } from '../map/CameraDirector.js';
 import { runtime } from '../../store/useNowcastStore.js';
 
 /**
@@ -451,7 +450,6 @@ export default function WeatherLayer({ current, profile, activeCity }) {
           nextLightningAt = 4.0 + Math.random() * 6.5;
 
           const distanceKm = 0.9 + Math.random() * 6.0;
-          cameraDirector.addTrauma(Math.min(0.45, 0.45 * Math.exp(-0.22 * distanceKm)));
           runtime.onLightningStrike?.(distanceKm, cur.temperature_2m ?? 22);
         }
 
