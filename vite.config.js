@@ -15,6 +15,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           maplibre: ['maplibre-gl'],
+          three: ['three'],
           vendor: ['react', 'react-dom', 'zustand', 'suncalc', 'd3-shape'],
         },
       },

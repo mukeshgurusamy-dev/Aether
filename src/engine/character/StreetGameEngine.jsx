@@ -267,6 +267,7 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
     runtime.playerAlt = 0;
     runtime.playerSpeed = 0;
     runtime.playerBearing = spawn.heading;
+    runtime.playerHeadingDeg = spawn.heading;
     runtime.playerFacing = 1;
     runtime.metersWalked = 0;
     runtime.score = 0;
@@ -468,9 +469,12 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
           }
         }
 
-        // Gentle steering camera heading toward forward movement (never fights reverse/strafing!)
+        // Update player 360° 3D heading + GPS coordinates
         const speed = Math.hypot(velX, velY);
         runtime.playerSpeed = speed;
+        if (speed > 0.35) {
+          runtime.playerHeadingDeg = (Math.atan2(velX, velY) * 180) / Math.PI;
+        }
         if (inY > 0.25 && speed > 1.2) {
           const moveHeading = (Math.atan2(velX, velY) * 180) / Math.PI;
           const diff = (((moveHeading - camHeading) * Math.PI) / 180);

@@ -197,6 +197,8 @@ export default function CharacterStage({ profile, ambientTint }) {
   const showLanternGlow =
     activeSrc === CHARACTER_CLIPS.lantern || (beat === 'beat5_game' && (profile?.isNight || profile?.isFog));
 
+  if (beat === 'beat5_game') return null;
+
   return (
     <div
       className={`fixed inset-0 z-10 pointer-events-none transition-opacity duration-500 ${

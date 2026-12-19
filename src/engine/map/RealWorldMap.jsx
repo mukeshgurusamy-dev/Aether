@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { cameraDirector } from './CameraDirector.js';
 import { computeSolarState, synthesizeAtmospherePalette } from './skyPhysics.js';
+import { createTeen3DLayer } from '../character/TeenCharacter3DLayer.js';
 import { hardwareGovernor, isMobileDevice } from '../core/HardwareGovernor.js';
 import { frameScheduler } from '../core/FrameScheduler.js';
 import { runtime, useNowcastStore } from '../../store/useNowcastStore.js';
@@ -76,7 +77,9 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
   const mapRef = useRef(null);
   const lastCityIdRef = useRef(null);
   const scrubbingRef = useRef(isScrubbing);
+  const profileRef = useRef(profile);
   scrubbingRef.current = isScrubbing;
+  profileRef.current = profile;
 
   // Initialize MapLibre GL JS v6 once (zero React churn!)
   useEffect(() => {
@@ -129,6 +132,11 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
       cameraDirector.attach(map);
       const h = el.clientHeight || window.innerHeight;
       map.setPadding({ top: Math.round(h * 0.1), bottom: 0, left: 0, right: 0 });
+      try {
+        map.addLayer(createTeen3DLayer(() => profileRef.current));
+      } catch (e) {
+        console.warn('3D teen layer error:', e);
+      }
       runtime.isMapReady = true;
 
       // Gate Beat 1 glass shatter on map.once('idle') with 1.5s timeout cap

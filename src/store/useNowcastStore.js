@@ -49,6 +49,7 @@ export const runtime = {
   playerAlt: 0,
   playerSpeed: 0,
   playerBearing: 0,
+  playerHeadingDeg: 0,
   playerFacing: 1,
   playerOnGround: true,
   metersWalked: 0,
