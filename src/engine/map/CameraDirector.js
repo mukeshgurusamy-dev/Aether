@@ -51,6 +51,7 @@ export class CameraDirector {
     this.currentFov = 45;
     this.bearing = -18;
     this.userDraggingUntil = 0;
+    this.flyingUntil = 0;
 
     // Beat 3->4 Hitchcock Dolly-Zoom state
     this.dollyProgress = 0;
@@ -102,16 +103,39 @@ export class CameraDirector {
   }
 
   setMode(mode) {
+    const prevMode = this.mode;
     this.mode = mode;
     runtime.cameraMode = mode;
     if (mode === 'beat3_cta') {
       this.dollyProgress = 0;
     }
-    if (mode === 'zen' && this.map) {
-      this.map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    } else if (this.map && mode !== 'beat5_game') {
-      const h = this.map.getContainer().clientHeight || window.innerHeight;
-      this.map.setPadding({ top: Math.round(h * 0.1), bottom: 0, left: 0, right: 0 });
+    if (!this.map) return;
+
+    const h = this.map.getContainer().clientHeight || window.innerHeight;
+    const padTop = mode === 'zen' ? 0 : Math.round(h * 0.1);
+
+    // Smoothly lift camera back to aerial 3D city overview when exiting Beat 5 street gameplay
+    if ((prevMode === 'beat5_game' || prevMode === 'swoop_to_street') && mode !== 'beat5_game' && mode !== 'swoop_to_street') {
+      this.swoopActive = false;
+      const baseFov = computeAdaptiveFov(this.map.getContainer().clientWidth, h);
+      this.setFovSafe(baseFov);
+      this.flyingUntil = performance.now() + 1100;
+      this.map.easeTo({
+        center: [runtime.playerLng || this.map.getCenter().lng, runtime.playerLat || this.map.getCenter().lat],
+        zoom: 16.2,
+        pitch: 76.5,
+        bearing: -16,
+        roll: 0,
+        padding: { top: padTop, bottom: 0, left: 0, right: 0 },
+        duration: runtime.reducedMotion ? 350 : 950,
+        essential: true,
+      });
+      this.bearing = -16;
+      return;
+    }
+
+    if (mode !== 'beat5_game' && performance.now() > this.flyingUntil) {
+      this.map.setPadding({ top: padTop, bottom: 0, left: 0, right: 0 });
     }
   }
 
@@ -142,6 +166,10 @@ export class CameraDirector {
     if (distKm >= 150) {
       // Intercontinental van Wijk & Nuij curve with apex pitch-down (no tile stall)
       const apexZoom = distKm > 3000 ? 3.5 : distKm > 800 ? 5.2 : 7.5;
+      this.flyingUntil = performance.now() + 2600;
+      this.map.once('moveend', () => {
+        this.flyingUntil = 0;
+      });
       this.map.flyTo({
         center: [city.longitude, city.latitude],
         zoom: 16.1,
@@ -149,18 +177,23 @@ export class CameraDirector {
         bearing: -14,
         minZoom: apexZoom,
         curve: 1.4,
-        speed: 1.35,
+        duration: 2400,
         padding: { top: padTop, bottom: 0, left: 0, right: 0 },
         essential: true,
       });
     } else {
+      const dur = Math.max(900, Math.min(1900, distKm * 18));
+      this.flyingUntil = performance.now() + dur + 150;
+      this.map.once('moveend', () => {
+        this.flyingUntil = 0;
+      });
       this.map.flyTo({
         center: [city.longitude, city.latitude],
         zoom: 16.1,
         pitch: 76,
         bearing: -14,
         curve: 1.35,
-        duration: Math.max(900, Math.min(2000, distKm * 18)),
+        duration: dur,
         padding: { top: padTop, bottom: 0, left: 0, right: 0 },
         essential: true,
       });
@@ -262,7 +295,11 @@ export class CameraDirector {
 
     const el = this.map.getContainer();
     const baseFov = computeAdaptiveFov(el.clientWidth, el.clientHeight);
-    const userControlling = performance.now() < this.userDraggingUntil || this.map.isMoving();
+    const userControlling =
+      performance.now() < this.userDraggingUntil ||
+      performance.now() < this.flyingUntil ||
+      this.map.isMoving() ||
+      this.map.isEasing();
 
     // 1. Beat 4 -> Beat 5 Minimum-Jerk Quintic single-shot dive
     if (this.swoopActive && this.swoopStart && this.swoopTarget) {
