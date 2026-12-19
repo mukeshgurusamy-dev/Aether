@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import RealWorldMap from './engine/map/RealWorldMap.jsx';
+import SkyBackdropLayer from './engine/atmosphere/SkyBackdropLayer.jsx';
 import WeatherLayer from './engine/atmosphere/WeatherLayer.jsx';
 import WetGlassLayer from './engine/atmosphere/WetGlassLayer.jsx';
 import CharacterStage from './engine/character/CharacterStage.jsx';
@@ -206,15 +207,25 @@ export default function App() {
         if (zenMode) setZenMode(false);
       }}
     >
-      {/* Plane 1: Real-World 3D City Map (MapLibre v6 + OpenFreeMap + CameraDirector) */}
-      <RealWorldMap
-        effectiveCurrent={effectiveCurrent}
+      {/* Plane 1A: Pure Living Atmospheric Sky & Horizon (Beats 1 - 4) */}
+      <SkyBackdropLayer
+        palette={palette}
+        solar={solar}
         profile={profile}
-        activeCity={activeCity}
-        isScrubbing={isScrubbing}
-        effectiveDate={effectiveDate}
-        overrides={overrides}
+        visible={beat !== 'beat5_game'}
       />
+
+      {/* Plane 1B: Real-World 3D City Map (Loads & swoops ONLY when user clicks PLAY ON [CITY] LIVE) */}
+      {beat === 'beat5_game' && (
+        <RealWorldMap
+          effectiveCurrent={effectiveCurrent}
+          profile={profile}
+          activeCity={activeCity}
+          isScrubbing={isScrubbing}
+          effectiveDate={effectiveDate}
+          overrides={overrides}
+        />
+      )}
 
       {/* Top/Bottom soft RGBA APCA legibility scrims (ZERO backdrop-filter: blur!) */}
       <div

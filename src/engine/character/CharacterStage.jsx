@@ -16,7 +16,6 @@ import { runtime, useNowcastStore } from '../../store/useNowcastStore.js';
 
 export default function CharacterStage({ profile, ambientTint }) {
   const beat = useNowcastStore((s) => s.beat);
-  const mapIdleReady = useNowcastStore((s) => s.mapIdleReady);
   const introSequenceId = useNowcastStore((s) => s.introSequenceId);
   const zenMode = useNowcastStore((s) => s.zenMode);
   const setBeat = useNowcastStore((s) => s.setBeat);
@@ -61,10 +60,9 @@ export default function CharacterStage({ profile, ambientTint }) {
     }
   }, [introSequenceId, beat]);
 
-  // Safety timeout so intro never hangs; starts only once mapIdleReady allows Beat 1 playback
+  // Safety timeout so intro never hangs even if a video codec stalls
   useEffect(() => {
     if (beat === 'beat1_intro') {
-      if (!mapIdleReady) return undefined;
       const id = setTimeout(() => {
         if (useNowcastStore.getState().beat === 'beat1_intro') {
           setBeat('beat2_run');
@@ -95,7 +93,7 @@ export default function CharacterStage({ profile, ambientTint }) {
       return () => clearTimeout(id);
     }
     return undefined;
-  }, [beat, mapIdleReady, introSequenceId, setBeat]);
+  }, [beat, introSequenceId, setBeat]);
 
   // Direct DOM transform positioning in the EXACT same frame commit as MapLibre jumpTo!
   useEffect(() => {
@@ -231,7 +229,7 @@ export default function CharacterStage({ profile, ambientTint }) {
           />
         )}
         <ChromaKeyVideo
-          src={beat === 'beat1_intro' && !mapIdleReady ? null : activeSrc}
+          src={activeSrc}
           preloadSrc={preloadSrc}
           flipX={beat === 'beat5_game' ? flipX : false}
           loop={loop}

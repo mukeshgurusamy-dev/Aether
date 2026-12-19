@@ -217,7 +217,33 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
     resize();
     window.addEventListener('resize', resize);
 
-    // 1. Road-snap spawn so character never starts inside a building
+    // Wait for MapLibre style + road tiles to finish loading before spawning on real street
+    let cancelled = false;
+    let cleanupGame = null;
+
+    const startStreetPlay = () => {
+      if (cancelled) return;
+      cleanupGame = initStreetPlay();
+    };
+
+    if (map.isStyleLoaded() && map.loaded()) {
+      startStreetPlay();
+    } else {
+      const fallbackTimer = setTimeout(startStreetPlay, 1800);
+      const onIdle = () => {
+        clearTimeout(fallbackTimer);
+        startStreetPlay();
+      };
+      map.once('idle', onIdle);
+      return () => {
+        cancelled = true;
+        clearTimeout(fallbackTimer);
+        map.off('idle', onIdle);
+        cleanupGame?.();
+      };
+    }
+
+    function initStreetPlay() {
     const spawn = findNearestRoadSpawn(map, activeCity.longitude, activeCity.latitude);
     // Double-check Turf point-in-polygon safety
     let originLng = spawn.lng;
@@ -638,6 +664,12 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
       runtime.joyX = 0;
       runtime.joyY = 0;
       runtime.joyActive = false;
+    };
+    }
+
+    return () => {
+      cancelled = true;
+      cleanupGame?.();
     };
   }, [beat, activeCity]);
 
