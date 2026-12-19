@@ -1,0 +1,510 @@
+import { useEffect, useRef } from 'react';
+import { frameScheduler } from '../core/FrameScheduler.js';
+import { hardwareGovernor } from '../core/HardwareGovernor.js';
+import { curlNoise2D, OrnsteinUhlenbeckGust } from '../physics/noiseAndWind.js';
+import { cameraDirector } from '../map/CameraDirector.js';
+import { runtime } from '../../store/useNowcastStore.js';
+
+/**
+ * Plane 3 — 60 FPS Hardware-Accelerated 2D Canvas Weather Layer.
+ * - Zero shadowBlur / zero ctx.filter (layered translucent strokes only)
+ * - SoA Float32Array particle pools (zero per-frame GC allocation)
+ * - State-bucketed path batching (3-4 stroke() calls instead of 500)
+ * - Covers: Marshall-Palmer/Garg-Nayar Rain, Nakaya Snow, Bridson 2D Curl-Noise Leaves/Dust/Fog,
+ *   Schonland/DBM Lightning, Descartes 42° Rainbow, Birkeland Aurora, Gladstone-Dale Heatwave,
+ *   and Starfield.
+ */
+
+const MAX_RAIN = 360;
+const MAX_SNOW = 220;
+const MAX_LEAVES = 64;
+const MAX_DUST = 160;
+const MAX_STARS = 110;
+const MAX_CLOUDS = 10;
+
+function generateLightningSegments(x0, y0, x1, y1, depth, out) {
+  if (depth <= 0) {
+    out.push(x0, y0, x1, y1, 1.0);
+    return;
+  }
+  const mx = (x0 + x1) * 0.5;
+  const my = (y0 + y1) * 0.5;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy);
+  const nx = -dy / Math.max(1, len);
+  const ny = dx / Math.max(1, len);
+  const jitter = (Math.random() - 0.5) * len * 0.44;
+  const bx = mx + nx * jitter;
+  const by = my + ny * jitter;
+
+  generateLightningSegments(x0, y0, bx, by, depth - 1, out);
+  generateLightningSegments(bx, by, x1, y1, depth - 1, out);
+
+  // Branch probabilistically (Hausdorff D ~ 1.7)
+  if (depth >= 2 && Math.random() < 0.36) {
+    const branchLen = len * (0.45 + Math.random() * 0.28);
+    const angle = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.45);
+    const tx = bx + Math.cos(angle) * branchLen;
+    const ty = by + Math.sin(angle) * branchLen;
+    const subStart = out.length;
+    generateLightningSegments(bx, by, tx, ty, depth - 2, out);
+    for (let i = subStart + 4; i < out.length; i += 5) {
+      out[i] *= 0.48;
+    }
+  }
+}
+
+export default function WeatherLayer({ current, profile, activeCity }) {
+  const canvasRef = useRef(null);
+  const propsRef = useRef({ current, profile, activeCity });
+  propsRef.current = { current, profile, activeCity };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, hardwareGovernor.getProfile().mapDprCap, 1.5);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const tierCap = hardwareGovernor.getProfile().tier <= 1 ? 1.0 : 1.5;
+      dpr = Math.min(window.devicePixelRatio || 1, tierCap);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Pre-allocated SoA Float32Arrays (zero GC)
+    const rainX = new Float32Array(MAX_RAIN);
+    const rainY = new Float32Array(MAX_RAIN);
+    const rainD = new Float32Array(MAX_RAIN); // drop diameter mm
+    const rainZ = new Float32Array(MAX_RAIN); // depth bucket 0..2
+    for (let i = 0; i < MAX_RAIN; i++) {
+      rainX[i] = Math.random() * width * 1.4 - width * 0.2;
+      rainY[i] = Math.random() * height;
+      rainD[i] = 0.7 + Math.random() * 2.4;
+      rainZ[i] = i % 3;
+    }
+
+    const snowX = new Float32Array(MAX_SNOW);
+    const snowY = new Float32Array(MAX_SNOW);
+    const snowR = new Float32Array(MAX_SNOW);
+    const snowP = new Float32Array(MAX_SNOW);
+    for (let i = 0; i < MAX_SNOW; i++) {
+      snowX[i] = Math.random() * width;
+      snowY[i] = Math.random() * height;
+      snowR[i] = 1.1 + Math.random() * 3.4;
+      snowP[i] = Math.random() * Math.PI * 2;
+    }
+
+    const leafX = new Float32Array(MAX_LEAVES);
+    const leafY = new Float32Array(MAX_LEAVES);
+    const leafA = new Float32Array(MAX_LEAVES);
+    const leafS = new Float32Array(MAX_LEAVES);
+    const leafC = new Uint8Array(MAX_LEAVES);
+    for (let i = 0; i < MAX_LEAVES; i++) {
+      leafX[i] = Math.random() * width;
+      leafY[i] = Math.random() * height;
+      leafA[i] = Math.random() * Math.PI * 2;
+      leafS[i] = 0.65 + Math.random() * 0.9;
+      leafC[i] = i % 3;
+    }
+
+    const dustX = new Float32Array(MAX_DUST);
+    const dustY = new Float32Array(MAX_DUST);
+    const dustR = new Float32Array(MAX_DUST);
+    const dustA = new Float32Array(MAX_DUST);
+    for (let i = 0; i < MAX_DUST; i++) {
+      dustX[i] = Math.random() * width;
+      dustY[i] = Math.random() * height;
+      dustR[i] = 1 + Math.random() * 3.2;
+      dustA[i] = 0.14 + Math.random() * 0.25;
+    }
+
+    const starX = new Float32Array(MAX_STARS);
+    const starY = new Float32Array(MAX_STARS);
+    const starR = new Float32Array(MAX_STARS);
+    const starP = new Float32Array(MAX_STARS);
+    for (let i = 0; i < MAX_STARS; i++) {
+      starX[i] = Math.random();
+      starY[i] = Math.random() * 0.42;
+      starR[i] = 0.6 + Math.random() * 1.4;
+      starP[i] = Math.random() * Math.PI * 2;
+    }
+
+    const cloudX = new Float32Array(MAX_CLOUDS);
+    const cloudY = new Float32Array(MAX_CLOUDS);
+    const cloudW = new Float32Array(MAX_CLOUDS);
+    const cloudH = new Float32Array(MAX_CLOUDS);
+    for (let i = 0; i < MAX_CLOUDS; i++) {
+      cloudX[i] = Math.random() * width * 1.3 - width * 0.15;
+      cloudY[i] = (0.04 + Math.random() * 0.24) * height;
+      cloudW[i] = 220 + Math.random() * 260;
+      cloudH[i] = 44 + Math.random() * 44;
+    }
+
+    const curlOut = new Float32Array(2);
+    const gustEngine = new OrnsteinUhlenbeckGust();
+    const leafColors = ['rgba(235, 138, 62, 0.78)', 'rgba(205, 86, 48, 0.76)', 'rgba(238, 186, 72, 0.74)'];
+
+    // Schonland/DBM lightning state
+    let nextLightningAt = 3.2 + Math.random() * 3.5;
+    let boltSegments = [];
+    let boltTimer = 0;
+    let boltFlash = 0;
+
+    const unsubFrame = frameScheduler.register('weather', (dt, timeSec) => {
+      const { current: cur, profile: prof } = propsRef.current;
+      if (!cur || !prof) return;
+
+      const gov = hardwareGovernor.getProfile();
+      const pScale = runtime.reducedMotion ? gov.particleScale * 0.45 : gov.particleScale;
+
+      // Update shared Ornstein-Uhlenbeck stochastic wind gust SDE
+      const gustKmh = gustEngine.step(cur.wind_speed_10m ?? 10, cur.wind_gusts_10m ?? 16, dt);
+      runtime.gustWindKmh = gustKmh;
+      runtime.windDirRad = ((cur.wind_direction_10m ?? 0) * Math.PI) / 180;
+      // Lateral screen wind velocity component (gentle natural slant)
+      const windScreenX = Math.sin(runtime.windDirRad) * gustKmh * 1.85;
+      const windBiasX = Math.abs(windScreenX) < 18 ? gustKmh * 1.45 : windScreenX;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const cloudFrac = Math.max(0, Math.min(1, (cur.cloud_cover ?? 20) / 100));
+      const skyBright = runtime.skyBrightness;
+
+      // 1. Twinkling Stars (upper sky only, astronomical/deep twilight)
+      if (runtime.solarAltDeg < -5 && cloudFrac < 0.75 && !prof.isStorm) {
+        const starFade = Math.min(1, (-runtime.solarAltDeg - 5) / 12) * (1 - cloudFrac * 0.9);
+        ctx.fillStyle = '#f8fafc';
+        for (let i = 0; i < MAX_STARS; i++) {
+          const twinkle = 0.45 + 0.55 * Math.sin(timeSec * (1.2 + (i % 5) * 0.3) + starP[i]);
+          ctx.globalAlpha = starFade * twinkle * 0.85;
+          ctx.beginPath();
+          ctx.arc(starX[i] * width, starY[i] * height, starR[i], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 2. Birkeland Aurora Borealis (exact 427.8 -> 557.7 -> 630.0 nm spectral lines)
+      if (prof.isAurora) {
+        const ribbons = 3;
+        for (let r = 0; r < ribbons; r++) {
+          const baseY = height * (0.14 + r * 0.055);
+          const steps = 28;
+          ctx.save();
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const x = (s / steps) * width;
+            const wave =
+              Math.sin(x * 0.0045 + timeSec * (0.28 + r * 0.08) + r * 1.8) * 32 +
+              Math.sin(x * 0.011 - timeSec * 0.22 + r) * 14;
+            if (s === 0) ctx.moveTo(x, baseY + wave);
+            else ctx.lineTo(x, baseY + wave);
+          }
+          const grad = ctx.createLinearGradient(0, baseY - 120, 0, baseY + 95);
+          grad.addColorStop(0, 'rgba(220, 56, 86, 0.0)'); // 630.0nm crimson crown fade
+          grad.addColorStop(0.28, 'rgba(220, 56, 86, 0.14)');
+          grad.addColorStop(0.58, 'rgba(52, 232, 146, 0.28)'); // 557.7nm emerald core
+          grad.addColorStop(0.84, 'rgba(92, 128, 255, 0.22)'); // 427.8nm N2+ lower fringe
+          grad.addColorStop(1, 'rgba(92, 128, 255, 0.0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 110 - r * 16;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 3. Soft Volumetric Cloud Strata (Beer-Powder inspired silver-lined puffs)
+      if (cloudFrac > 0.16) {
+        const count = Math.ceil(cloudFrac * MAX_CLOUDS * (gov.tier <= 1 ? 0.6 : 1));
+        const speedMult = 6 + gustKmh * 0.85;
+        const alphaBase = prof.isStorm ? 0.2 : prof.isNight ? 0.09 : 0.16;
+        for (let i = 0; i < count; i++) {
+          cloudX[i] += speedMult * (0.45 + (i % 3) * 0.22) * dt;
+          if (cloudX[i] - cloudW[i] > width) cloudX[i] = -cloudW[i];
+          const g = ctx.createRadialGradient(
+            cloudX[i],
+            cloudY[i],
+            cloudH[i] * 0.2,
+            cloudX[i],
+            cloudY[i],
+            cloudW[i] * 0.65
+          );
+          if (prof.isStorm) {
+            g.addColorStop(0, `rgba(28, 38, 56, ${alphaBase * 1.4})`);
+            g.addColorStop(1, 'rgba(28, 38, 56, 0)');
+          } else if (prof.isGoldenHour) {
+            g.addColorStop(0, `rgba(255, 206, 162, ${alphaBase * 1.25})`);
+            g.addColorStop(1, 'rgba(255, 160, 110, 0)');
+          } else if (prof.isNight) {
+            g.addColorStop(0, `rgba(110, 134, 174, ${alphaBase})`);
+            g.addColorStop(1, 'rgba(60, 78, 112, 0)');
+          } else {
+            g.addColorStop(0, `rgba(255, 255, 255, ${alphaBase})`);
+            g.addColorStop(1, 'rgba(225, 236, 248, 0)');
+          }
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(cloudX[i], cloudY[i], cloudW[i] * 0.65, cloudH[i], 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4. Descartes (1637) 42° Sunshower Rainbow
+      if (prof.isSunshower) {
+        const cx = width * 0.5;
+        const crestY = height * (0.28 + Math.max(0, runtime.solarAltDeg) * 0.004);
+        const radius = Math.min(width, height) * 0.56;
+        const bands = [
+          'rgba(255, 92, 92, 0.14)',
+          'rgba(255, 184, 77, 0.13)',
+          'rgba(255, 240, 102, 0.12)',
+          'rgba(92, 224, 146, 0.12)',
+          'rgba(92, 184, 255, 0.12)',
+          'rgba(168, 112, 255, 0.11)',
+        ];
+        ctx.save();
+        for (let b = 0; b < bands.length; b++) {
+          ctx.beginPath();
+          ctx.arc(cx, crestY + radius, radius - b * 7, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.strokeStyle = bands[b];
+          ctx.lineWidth = 8;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 5. Koschmieder Fog & Mist Strata
+      if (prof.isFog) {
+        const fogBase = prof.isNight ? 'rgba(130, 148, 174,' : 'rgba(224, 230, 236,';
+        for (let f = 0; f < 3; f++) {
+          const fy = height * (0.48 + f * 0.16);
+          const shift = Math.sin(timeSec * (0.15 + f * 0.05) + f * 2) * 80;
+          const fg = ctx.createLinearGradient(0, fy - 110, 0, fy + 130);
+          fg.addColorStop(0, `${fogBase} 0)`);
+          fg.addColorStop(0.5, `${fogBase} ${0.14 + f * 0.05})`);
+          fg.addColorStop(1, `${fogBase} 0)`);
+          ctx.fillStyle = fg;
+          ctx.fillRect(-100 + shift, fy - 110, width + 200, 240);
+        }
+      }
+
+      // 6. Gladstone-Dale Convective Heatwave Shimmer (Temp >= 37°C)
+      if (prof.isHeatwave) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 235, 190, 0.09)';
+        ctx.lineWidth = 1.5;
+        for (let w = 0; w < 6; w++) {
+          const wy = height * (0.58 + w * 0.065) - ((timeSec * 28 + w * 30) % 42);
+          ctx.beginPath();
+          for (let x = 0; x <= width; x += 28) {
+            const dy = Math.sin(x * 0.018 + timeSec * 4.5 + w * 1.4) * 4.5;
+            if (x === 0) ctx.moveTo(x, wy + dy);
+            else ctx.lineTo(x, wy + dy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 7. Marshall-Palmer / Garg-Nayar Rain (State-Bucketed 3-Flush Batching)
+      if (prof.isRain || prof.isStorm) {
+        const rate = Math.max(1, prof.rainRateMmHr || 4);
+        const density = Math.min(1, 0.28 + rate * 0.042);
+        const activeRain = Math.floor(MAX_RAIN * density * pScale);
+        const contrastAlpha = skyBright > 0.6 ? 0.34 : 0.48;
+        const speedBase = 560 + rate * 18;
+        const vx = windBiasX * 5.2;
+
+        const bucketAlphas = [contrastAlpha * 0.45, contrastAlpha * 0.72, contrastAlpha];
+        const bucketWidths = [0.9, 1.35, 1.85];
+
+        for (let b = 0; b < 3; b++) {
+          ctx.beginPath();
+          ctx.strokeStyle = prof.isNight
+            ? `rgba(186, 214, 245, ${bucketAlphas[b]})`
+            : `rgba(226, 240, 255, ${bucketAlphas[b]})`;
+          ctx.lineWidth = bucketWidths[b];
+          const depthMult = 0.68 + b * 0.28;
+
+          for (let i = b; i < activeRain; i += 3) {
+            const vy = speedBase * (0.85 + rainD[i] * 0.12) * depthMult;
+            const len = 13 + rainD[i] * 9 * depthMult;
+            const invLen = len / Math.max(1, Math.hypot(vx * depthMult, vy));
+            const sx = vx * depthMult * invLen;
+            const sy = vy * invLen;
+
+            if (b === 0) {
+              // Update only once per particle slot (i loop already splits by b cleanly)
+            }
+            rainX[i] += vx * depthMult * dt;
+            rainY[i] += vy * dt;
+
+            if (rainY[i] > height + 30) {
+              rainY[i] = -30 - Math.random() * 80;
+              rainX[i] = Math.random() * width * 1.4 - width * 0.2;
+            }
+            if (rainX[i] > width + 100) rainX[i] -= width + 200;
+            if (rainX[i] < -100) rainX[i] += width + 200;
+
+            ctx.moveTo(rainX[i], rainY[i]);
+            ctx.lineTo(rainX[i] + sx, rainY[i] + sy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // 8. Nakaya Snow + Bridson 2D Curl-Noise
+      if (prof.isSnow) {
+        const activeSnow = Math.floor(MAX_SNOW * Math.max(0.35, prof.snowRate) * pScale);
+        const wetFactor = Math.max(0, Math.min(1, (cur.temperature_2m + 15) / 16)); // wet heavy near 0°C
+        ctx.fillStyle = prof.isNight ? 'rgba(220, 234, 255, 0.78)' : 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        for (let i = 0; i < activeSnow; i++) {
+          curlNoise2D(snowX[i], snowY[i], timeSec, curlOut);
+          const fall = (32 + wetFactor * 48) * (0.65 + snowR[i] * 0.2);
+          snowX[i] += (windBiasX * 0.85 + curlOut[0] * 18 + Math.sin(timeSec + snowP[i]) * 14) * dt;
+          snowY[i] += (fall + curlOut[1] * 8) * dt;
+
+          if (snowY[i] > height + 10) {
+            snowY[i] = -10;
+            snowX[i] = Math.random() * width;
+          }
+          if (snowX[i] > width + 15) snowX[i] = -15;
+          if (snowX[i] < -15) snowX[i] = width + 15;
+
+          const rad = snowR[i] * (0.75 + wetFactor * 0.45);
+          ctx.moveTo(snowX[i] + rad, snowY[i]);
+          ctx.arc(snowX[i], snowY[i], rad, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      // 9. Autumn Gale Leaves (Bridson 2D Curl-Noise)
+      if (prof.isWindy && !prof.isRain && !prof.isSnow && !prof.isStorm) {
+        const activeLeaves = Math.floor(MAX_LEAVES * pScale);
+        for (let i = 0; i < activeLeaves; i++) {
+          curlNoise2D(leafX[i], leafY[i], timeSec * 1.4, curlOut);
+          leafX[i] += (Math.max(95, Math.abs(windBiasX) * 2.5) + curlOut[0] * 55) * dt;
+          leafY[i] += (24 + curlOut[1] * 48) * dt;
+          leafA[i] += (2.2 + (i % 3)) * dt;
+
+          if (leafX[i] > width + 30) {
+            leafX[i] = -30;
+            leafY[i] = Math.random() * height;
+          }
+          if (leafY[i] > height + 30) leafY[i] = -20;
+
+          ctx.save();
+          ctx.translate(leafX[i], leafY[i]);
+          ctx.rotate(leafA[i]);
+          ctx.fillStyle = leafColors[leafC[i]];
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 7 * leafS[i], 3 * leafS[i], 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 10. Dust / Poor AQI Haze Particles
+      if (prof.isDustHaze) {
+        const activeDust = Math.floor(MAX_DUST * pScale);
+        ctx.fillStyle = 'rgba(232, 194, 138, 0.34)';
+        ctx.beginPath();
+        for (let i = 0; i < activeDust; i++) {
+          curlNoise2D(dustX[i], dustY[i], timeSec * 0.9, curlOut);
+          dustX[i] += (Math.max(50, windBiasX * 1.8) + curlOut[0] * 30) * dt;
+          dustY[i] += (curlOut[1] * 14 + 4) * dt;
+          if (dustX[i] > width + 10) {
+            dustX[i] = -10;
+            dustY[i] = Math.random() * height;
+          }
+          if (dustY[i] > height + 10) dustY[i] = -10;
+          if (dustY[i] < -10) dustY[i] = height + 10;
+          ctx.moveTo(dustX[i] + dustR[i], dustY[i]);
+          ctx.arc(dustX[i], dustY[i], dustR[i], 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      // 11. Schonland (1934) / DBM Fractal Lightning + Restrike Flickers (No shadowBlur!)
+      if (prof.isStorm) {
+        nextLightningAt -= dt;
+        if (nextLightningAt <= 0 && !runtime.reducedMotion) {
+          boltSegments = [];
+          const startX = width * (0.15 + Math.random() * 0.7);
+          const endX = startX + (Math.random() - 0.5) * width * 0.22;
+          generateLightningSegments(startX, -10, endX, height * (0.48 + Math.random() * 0.22), 5, boltSegments);
+          boltTimer = 0.24;
+          boltFlash = 1.0;
+          nextLightningAt = 4.0 + Math.random() * 6.5;
+
+          const distanceKm = 0.9 + Math.random() * 6.0;
+          cameraDirector.addTrauma(Math.min(0.45, 0.45 * Math.exp(-0.22 * distanceKm)));
+          runtime.onLightningStrike?.(distanceKm, cur.temperature_2m ?? 22);
+        }
+
+        if (boltTimer > 0) {
+          boltTimer -= dt;
+          // 2-3 dart-leader restrike flicker envelope
+          const phase = 1 - boltTimer / 0.24;
+          const flicker = phase < 0.22 ? 1.0 : phase < 0.38 ? 0.18 : phase < 0.56 ? 0.82 : Math.max(0, 1 - phase) * 0.6;
+          boltFlash = flicker;
+          runtime.lightningFlash = flicker;
+
+          if (flicker > 0.08) {
+            ctx.fillStyle = `rgba(215, 228, 255, ${flicker * 0.18})`;
+            ctx.fillRect(0, 0, width, height);
+
+            // Layered wide translucent glow + razor core (zero shadowBlur!)
+            const layers = [
+              { w: 9, a: 0.22, color: '148, 190, 255' },
+              { w: 4, a: 0.48, color: '205, 225, 255' },
+              { w: 1.5, a: 0.96, color: '255, 255, 255' },
+            ];
+            for (const l of layers) {
+              ctx.beginPath();
+              for (let i = 0; i < boltSegments.length; i += 5) {
+                ctx.moveTo(boltSegments[i], boltSegments[i + 1]);
+                ctx.lineTo(boltSegments[i + 2], boltSegments[i + 3]);
+              }
+              ctx.strokeStyle = `rgba(${l.color}, ${l.a * flicker})`;
+              ctx.lineWidth = l.w;
+              ctx.lineCap = 'round';
+              ctx.stroke();
+            }
+          }
+        } else {
+          boltFlash *= 0.82;
+          runtime.lightningFlash = boltFlash;
+        }
+      } else {
+        runtime.lightningFlash = 0;
+      }
+    });
+
+    return () => {
+      unsubFrame();
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 w-full h-full z-20 pointer-events-none"
+      aria-hidden="true"
+    />
+  );
+}
