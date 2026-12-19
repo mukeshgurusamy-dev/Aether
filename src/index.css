@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --hud-ink: rgba(255, 255, 255, 0.94);
+  --hud-muted: rgba(255, 255, 255, 0.66);
+  --hud-hairline: rgba(255, 255, 255, 0.22);
+  --hud-accent: #7dd3fc;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #070b14;
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-optical {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.contain-paint {
+  contain: layout style paint;
+}
+
+/* Crisp legibility without expensive backdrop-filter blur over WebGL */
+.optical-text-shadow {
+  text-shadow:
+    0 2px 18px rgba(0, 0, 0, 0.42),
+    0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.optical-hero-shadow {
+  text-shadow:
+    0 8px 42px rgba(0, 0, 0, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.optical-text-shadow-light {
+  text-shadow:
+    0 1px 14px rgba(255, 255, 255, 0.45),
+    0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+/* Hairline range faders for Sound Fader Rack */
+input[type='range'].optical-fader {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].optical-fader::-webkit-slider-runnable-track {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+input[type='range'].optical-fader::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #ffffff;
+  margin-top: -4.5px;
+  box-shadow: 0 0 10px rgba(125, 211, 252, 0.65);
+  transition: transform 0.12s ease;
+}
+
+input[type='range'].optical-fader::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+}
+
+input[type='range'].optical-fader::-moz-range-track {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+input[type='range'].optical-fader::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(125, 211, 252, 0.65);
+}
+
+/* Unobtrusive ODbL MapLibre attribution matching our optical HUD */
+.maplibregl-ctrl-attrib {
+  background: rgba(7, 11, 20, 0.42) !important;
+  color: rgba(255, 255, 255, 0.62) !important;
+  font-size: 9px !important;
+  letter-spacing: 0.02em;
+  border-radius: 9999px !important;
+  padding: 1px 6px !important;
+  margin: 0 8px 6px 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.maplibregl-ctrl-attrib-button {
+  background-color: transparent !important;
+  filter: invert(1) opacity(0.75);
+}
+
+.maplibregl-canvas {
+  outline: none;
+}
+
+/* Smooth fade-in and subtle pulse utilities */
+@keyframes opticalBloom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ctaGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 24px rgba(125, 211, 252, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 38px rgba(125, 211, 252, 0.65);
+  }
+}
+
+@keyframes shimmerPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-optical-bloom {
+  animation: opticalBloom 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-cta-glow {
+  animation: ctaGlow 2.4s ease-in-out infinite;
+}
+
+.animate-shimmer-pulse {
+  animation: shimmerPulse 2.2s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly for horizontal mobile ribbon */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* cmdk Spotlight styling overrides */
+[cmdk-root] {
+  width: 100%;
+}
+
+[cmdk-item][data-selected='true'] {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cta-glow,
+  .animate-shimmer-pulse {
+    animation: none !important;
+  }
+}
