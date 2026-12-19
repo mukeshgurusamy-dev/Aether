@@ -99,7 +99,7 @@ export default function SpotlightSearch({ onSelectCity }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-[#070b14]/75"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-[#070b14]/92"
       onClick={() => setOpen(false)}
     >
       <div
@@ -135,7 +135,7 @@ export default function SpotlightSearch({ onSelectCity }) {
             </button>
           </div>
 
-          <Command.List className="mt-3 max-h-[55vh] overflow-y-auto divide-y divide-white/10">
+          <Command.List className="mt-3 max-h-[55vh] overflow-y-auto no-scrollbar divide-y divide-white/10">
             {searching && (
               <div className="py-4 text-xs font-mono-optical text-white/60">
                 Searching global gazetteer...
@@ -147,7 +147,13 @@ export default function SpotlightSearch({ onSelectCity }) {
               </Command.Empty>
             )}
             {results.map((city) => {
-              const isPinned = pinnedCities.some((p) => p.name === city.name);
+              const isPinned = pinnedCities.some(
+                (p) =>
+                  p.id === city.id ||
+                  (p.name === city.name &&
+                    Math.abs(p.latitude - city.latitude) < 0.2 &&
+                    Math.abs(p.longitude - city.longitude) < 0.2)
+              );
               return (
                 <Command.Item
                   key={city.id}

@@ -21,14 +21,14 @@ export const CHARACTER_CLIPS = {
 
 // Clip-specific matte & playback metadata derived from our 12-clip binary & visual QA audit
 export const CLIP_META = {
-  [CHARACTER_CLIPS.intro]: { floorCrop: 0.91, hasGlowFeather: false, isFlashSync: false, isLoop: false },
-  [CHARACTER_CLIPS.rain]: { floorCrop: 0.91, hasGlowFeather: false, isFlashSync: false, isLoop: false },
-  [CHARACTER_CLIPS.storm]: { floorCrop: 0.95, hasGlowFeather: false, isFlashSync: true, isLoop: false },
-  [CHARACTER_CLIPS.snow]: { floorCrop: 0.91, hasGlowFeather: false, isFlashSync: false, isLoop: false },
-  [CHARACTER_CLIPS.lantern]: { floorCrop: 0.99, hasGlowFeather: true, isFlashSync: false, isLoop: false },
-  [CHARACTER_CLIPS.wave]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
-  [CHARACTER_CLIPS.sunny]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
-  [CHARACTER_CLIPS.gameRun]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: true, loopEnd: 3.542 },
+  [CHARACTER_CLIPS.intro]: { floorCrop: 0.885, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.rain]: { floorCrop: 0.895, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.storm]: { floorCrop: 0.93, hasGlowFeather: false, isFlashSync: true, isLoop: false },
+  [CHARACTER_CLIPS.snow]: { floorCrop: 0.895, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.lantern]: { floorCrop: 0.96, hasGlowFeather: true, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.wave]: { floorCrop: 0.95, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.sunny]: { floorCrop: 0.95, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.gameRun]: { floorCrop: 0.925, hasGlowFeather: false, isFlashSync: false, isLoop: true, loopEnd: 3.542 },
   [CHARACTER_CLIPS.heatwave]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
   [CHARACTER_CLIPS.windy]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
   [CHARACTER_CLIPS.sunsetChill]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },

@@ -150,20 +150,20 @@ export default function CharacterStage({ profile, ambientTint }) {
       }
 
       // Scenic horizon choreography (Beats 1 - 4)
-      const charH = mobile ? Math.min(220, h * 0.28) : Math.min(340, h * 0.42);
+      const charH = mobile ? Math.min(205, h * 0.25) : Math.min(330, h * 0.40);
       const charW = (charH * 16) / 9;
-      const groundY = mobile ? h * 0.76 : h * 0.785;
+      const groundY = mobile ? h * 0.72 : h * 0.785;
 
       let centerX = w * 0.28;
       if (curBeat === 'beat1_intro') {
-        centerX = mobile ? w * 0.34 : w * 0.28;
+        centerX = mobile ? w * 0.34 : w * 0.26;
       } else if (curBeat === 'beat2_run') {
         const elapsed = Math.min(1, (now - runStartRef.current) / 4200);
-        const startX = mobile ? w * 0.34 : w * 0.28;
-        const endX = mobile ? w * 0.62 : w * 0.72;
+        const startX = mobile ? w * 0.34 : w * 0.26;
+        const endX = mobile ? w * 0.5 : w * 0.58;
         centerX = startX + (endX - startX) * elapsed;
       } else if (curBeat === 'beat3_wave' || curBeat === 'beat4_cta') {
-        centerX = mobile ? w * 0.62 : w * 0.72;
+        centerX = mobile ? w * 0.5 : w * 0.58;
       }
 
       el.style.width = `${charW}px`;

@@ -107,9 +107,9 @@ input[type='range'].optical-fader::-moz-range-thumb {
   box-shadow: 0 0 10px rgba(125, 211, 252, 0.65);
 }
 
-/* Unobtrusive ODbL MapLibre attribution positioned cleanly above bottom HUD bar */
+/* Unobtrusive ODbL MapLibre attribution clear of 24h arc & bottom telemetry bar */
 .maplibregl-ctrl-bottom-right {
-  bottom: 54px !important;
+  bottom: 118px !important;
   right: 12px !important;
 }
 

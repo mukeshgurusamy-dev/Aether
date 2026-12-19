@@ -18,13 +18,13 @@ export default function PlayLiveBanner({ activeCity }) {
   const showCta = beat === 'beat4_cta' || beat === 'beat3_wave';
 
   return (
-    <div className="fixed inset-0 z-35 pointer-events-none flex items-end justify-center sm:justify-end px-6 sm:px-14 pb-[138px] sm:pb-[155px]">
+    <div className="fixed inset-0 z-35 pointer-events-none flex items-end justify-center sm:justify-end px-5 sm:px-10 pb-[118px] sm:pb-[158px]">
       {showCta ? (
-        <div className="pointer-events-auto flex flex-col items-center sm:items-end gap-2.5 animate-optical-bloom">
+        <div className="pointer-events-auto flex flex-col items-center sm:items-end gap-2 animate-optical-bloom">
           <button
             type="button"
             onClick={enterStreetGame}
-            className="group relative inline-flex items-center gap-3 px-6 py-3 rounded-full bg-[#070b14]/55 text-white border border-white/60 hover:bg-white hover:text-[#070b14] transition-all duration-300 cursor-pointer animate-cta-glow"
+            className="group relative inline-flex items-center gap-3 px-6 py-3 rounded-full bg-[#070b14]/65 text-white border border-white/65 hover:bg-white hover:text-[#070b14] transition-all duration-300 cursor-pointer animate-cta-glow"
           >
             <Play className="w-4 h-4 fill-current text-sky-300 group-hover:text-[#070b14] transition-colors" />
             <span className="font-display text-xs sm:text-sm font-semibold tracking-[0.18em] uppercase">
@@ -36,7 +36,7 @@ export default function PlayLiveBanner({ activeCity }) {
           <button
             type="button"
             onClick={replayIntro}
-            className="inline-flex items-center gap-1.5 text-[10px] font-mono-optical uppercase tracking-widest text-white/60 hover:text-white cursor-pointer optical-text-shadow"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#070b14]/50 border border-white/20 text-[10px] font-mono-optical uppercase tracking-widest text-white/85 hover:text-white cursor-pointer optical-text-shadow"
           >
             <RotateCw className="w-3 h-3" />
             <span>Replay Intro</span>
