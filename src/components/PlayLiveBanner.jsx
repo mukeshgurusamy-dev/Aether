@@ -18,7 +18,7 @@ export default function PlayLiveBanner({ activeCity }) {
   const showCta = beat === 'beat4_cta' || beat === 'beat3_wave';
 
   return (
-    <div className="fixed inset-0 z-35 pointer-events-none flex items-end justify-center sm:justify-end px-5 sm:px-10 pb-[118px] sm:pb-[158px]">
+    <div className="fixed inset-0 z-35 pointer-events-none flex items-end justify-center sm:justify-end px-5 sm:px-10 pb-[148px] sm:pb-[158px]">
       {showCta ? (
         <div className="pointer-events-auto flex flex-col items-center sm:items-end gap-2 animate-optical-bloom">
           <button

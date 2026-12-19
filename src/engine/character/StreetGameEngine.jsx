@@ -176,8 +176,8 @@ function closestEdgeNormal(px, py, b) {
 function queryLiveStreetName(map, px, py) {
   try {
     const box = [
-      [px - 60, py - 60],
-      [px + 60, py + 60],
+      [px - 90, py - 90],
+      [px + 90, py + 90],
     ];
     const layers = ['highway-name-major', 'highway-name-minor', 'highway-name-path'].filter((id) => map.getLayer(id));
     if (layers.length > 0) {
@@ -186,11 +186,6 @@ function queryLiveStreetName(map, px, py) {
         const name = f.properties?.['name:en'] || f.properties?.['name:latin'] || f.properties?.name;
         if (name) return String(name);
       }
-    }
-    const rawNames = map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name' }) || [];
-    for (const f of rawNames) {
-      const name = f.properties?.['name:en'] || f.properties?.['name:latin'] || f.properties?.name;
-      if (name) return String(name);
     }
   } catch {
     // ignore

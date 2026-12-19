@@ -298,8 +298,7 @@ export class CameraDirector {
     const userControlling =
       performance.now() < this.userDraggingUntil ||
       performance.now() < this.flyingUntil ||
-      this.map.isMoving() ||
-      this.map.isEasing();
+      this.map.isMoving();
 
     // 1. Beat 4 -> Beat 5 Minimum-Jerk Quintic single-shot dive
     if (this.swoopActive && this.swoopStart && this.swoopTarget) {

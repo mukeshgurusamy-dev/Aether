@@ -107,10 +107,18 @@ input[type='range'].optical-fader::-moz-range-thumb {
   box-shadow: 0 0 10px rgba(125, 211, 252, 0.65);
 }
 
-/* Unobtrusive ODbL MapLibre attribution clear of 24h arc & bottom telemetry bar */
+/* Unobtrusive ODbL MapLibre attribution clear of 24h arc, bottom bar, & mobile CTA */
 .maplibregl-ctrl-bottom-right {
-  bottom: 118px !important;
+  bottom: 112px !important;
   right: 12px !important;
+}
+
+@media (max-width: 639px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: 110px !important;
+    left: 10px !important;
+    right: auto !important;
+  }
 }
 
 .maplibregl-ctrl-attrib {

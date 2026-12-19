@@ -43,7 +43,7 @@ export default function SpotlightSearch({ onSelectCity }) {
     if (open) {
       setQuery('');
       setResults(SUGGESTED_CITIES);
-      setTimeout(() => inputRef.current?.focus(), 30);
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
 
@@ -112,7 +112,7 @@ export default function SpotlightSearch({ onSelectCity }) {
             <Command.Input
               ref={inputRef}
               value={query}
-              onValueChange={setQuery}
+              onValueChange={(v) => setQuery(v.startsWith('/') ? v.slice(1) : v)}
               placeholder="Search any city or neighborhood on Earth..."
               className="w-full bg-transparent text-lg sm:text-xl font-display text-white placeholder:text-white/45 outline-none"
             />
