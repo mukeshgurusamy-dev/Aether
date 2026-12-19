@@ -45,6 +45,14 @@ export default function App() {
   const setZenMode = useNowcastStore((s) => s.setZenMode);
 
   const [scrimOpacity, setScrimOpacity] = useState(0.26);
+  const [mapPrewarmed, setMapPrewarmed] = useState(false);
+
+  // Pre-warm MapLibre silently behind SkyBackdropLayer 1.2s after initial render
+  // so Beat 1 stays 100% instant & pure sky, yet clicking PLAY LIVE has 0ms map load!
+  useEffect(() => {
+    const id = setTimeout(() => setMapPrewarmed(true), 1200);
+    return () => clearTimeout(id);
+  }, []);
 
   // Start unified single-rAF FrameScheduler + hook audio/lightning events
   useEffect(() => {
@@ -215,8 +223,8 @@ export default function App() {
         visible={beat !== 'beat5_game'}
       />
 
-      {/* Plane 1B: Real-World 3D City Map (Loads & swoops ONLY when user clicks PLAY ON [CITY] LIVE) */}
-      {beat === 'beat5_game' && (
+      {/* Plane 1B: Real-World 3D City Map (Pre-warmed invisibly behind sky; revealed ONLY on PLAY LIVE) */}
+      {(mapPrewarmed || beat === 'beat5_game') && (
         <RealWorldMap
           effectiveCurrent={effectiveCurrent}
           profile={profile}

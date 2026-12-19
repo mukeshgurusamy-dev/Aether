@@ -518,14 +518,14 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
         spawnItems(runtime.playerLng, runtime.playerLat, 10);
       }
 
-      // 3D-Ray-Proportional Spring-Arm Occlusion (0.0° pitch plunge!)
+      // True street-level 3D-Ray-Proportional Spring-Arm (pitch 83.2°, camAlt 3.6m, arm 12m!)
       if (swoopDone) {
         const cRad = (camHeading * Math.PI) / 180;
         const fwdE = Math.sin(cRad);
         const fwdN = Math.cos(cRad);
-        const armMax = 22.0;
-        const altEye0 = 8.5 + posZ * 0.25; // 25% vertical jump decoupling
-        const altPivot = 2.0 + posZ * 0.25;
+        const armMax = 12.0;
+        const altEye0 = 3.6 + posZ * 0.25; // 25% vertical jump decoupling
+        const altPivot = 1.6 + posZ * 0.25;
 
         let minScale = 1.0;
         for (let step = 1; step <= 6; step++) {
@@ -535,8 +535,8 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
           const rz = altPivot + t * (altEye0 - altPivot);
           for (let bIdx = 0; bIdx < buildingCache.length; bIdx++) {
             const b = buildingCache[bIdx];
-            if (b.height > rz - 1.5 && pointInFlatPoly(rx, ry, b)) {
-              minScale = Math.min(minScale, Math.max(0.273, t - 2.0 / armMax));
+            if (b.height > rz - 1.2 && pointInFlatPoly(rx, ry, b)) {
+              minScale = Math.min(minScale, Math.max(0.32, t - 1.5 / armMax));
               break;
             }
           }
@@ -564,7 +564,7 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
           camLat,
           camAlt,
           targetBearing: camHeading,
-          targetPitch: 75.3,
+          targetPitch: 83.2,
           speedRatio: runtime.playerSpeed / 8.4,
           yawRateDegSec,
           dt,

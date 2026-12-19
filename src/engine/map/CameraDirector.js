@@ -20,15 +20,16 @@ import { runtime } from '../../store/useNowcastStore.js';
  *   - 24h Celestial Scrub Tripod Lock & Zen Mode autonomous orbit
  */
 
-export function computeAdaptiveFov(width, height, baseHorizontalMinDeg = 28) {
+export function computeAdaptiveFov(width, height, baseHorizontalMinDeg = 34, streetMode = false) {
   const ar = Math.max(0.35, width / Math.max(1, height));
-  const halfHRad = (baseHorizontalMinDeg * 0.5 * Math.PI) / 180;
+  const minH = streetMode ? 38 : baseHorizontalMinDeg;
+  const halfHRad = (minH * 0.5 * Math.PI) / 180;
   const computedV = (2 * Math.atan(Math.tan(halfHRad) / ar) * 180) / Math.PI;
   if (ar < 0.85) {
-    // Portrait mobile: widen cleanly to 58-62° so streets feel expansive
-    return Math.max(54, Math.min(62, computedV));
+    // Portrait mobile: widen cleanly so streets & flanking buildings feel expansive
+    return Math.max(streetMode ? 58 : 54, Math.min(64, computedV));
   }
-  return Math.max(44, Math.min(50, computedV));
+  return Math.max(streetMode ? 52 : 44, Math.min(streetMode ? 56 : 50, computedV));
 }
 
 export function haversineKm(lat1, lng1, lat2, lng2) {
@@ -205,7 +206,7 @@ export class CameraDirector {
     if (!this.map) return;
     const camCenter = this.map.getCenter();
     const el = this.map.getContainer();
-    const baseFov = computeAdaptiveFov(el.clientWidth, el.clientHeight);
+    const streetFov = computeAdaptiveFov(el.clientWidth, el.clientHeight, 34, true);
 
     this.swoopStart = {
       lng: camCenter.lng,
@@ -213,25 +214,27 @@ export class CameraDirector {
       zoom: this.map.getZoom(),
       pitch: this.map.getPitch(),
       bearing: this.map.getBearing(),
-      fov: this.lastAppliedFov > 0 ? this.lastAppliedFov : baseFov,
+      fov: this.lastAppliedFov > 0 ? this.lastAppliedFov : streetFov,
     };
 
     const cRad = (headingDeg * Math.PI) / 180;
-    const armMax = 22.0;
+    const armMax = 12.0;
+    const camAlt = 3.6;
+    const streetPitch = 83.2;
     const cosLat = Math.max(0.15, Math.cos((targetLat * Math.PI) / 180));
     const camLng = targetLng - (Math.sin(cRad) * armMax) / (111320 * cosLat);
     const camLat = targetLat - (Math.cos(cRad) * armMax) / 111320;
 
     let swoopCenterLng = targetLng;
     let swoopCenterLat = targetLat;
-    let swoopZoom = 19.2;
+    let swoopZoom = 19.3;
     try {
       if (typeof this.map.calculateCameraOptionsFromCameraLngLatAltRotation === 'function') {
         const exact = this.map.calculateCameraOptionsFromCameraLngLatAltRotation(
           [camLng, camLat],
-          8.5,
+          camAlt,
           headingDeg,
-          75.3,
+          streetPitch,
           0
         );
         if (exact?.center) {
@@ -250,13 +253,13 @@ export class CameraDirector {
       lng: swoopCenterLng,
       lat: swoopCenterLat,
       zoom: swoopZoom,
-      pitch: 75.3,
+      pitch: streetPitch,
       bearing: headingDeg,
-      fov: baseFov,
+      fov: streetFov,
     };
 
     this.swoopElapsed = 0;
-    this.swoopDuration = runtime.reducedMotion ? 0.4 : 1.4;
+    this.swoopDuration = runtime.reducedMotion ? 0.35 : 0.95;
     this.swoopActive = true;
     this.onSwoopComplete = onComplete;
     this.mode = 'swoop_to_street';
@@ -417,8 +420,8 @@ export class CameraDirector {
     if (!this.map) return;
 
     const el = this.map.getContainer();
-    const baseFov = computeAdaptiveFov(el.clientWidth, el.clientHeight);
-    const fovKick = runtime.reducedMotion ? 0 : 4.0 * Math.max(0, Math.min(1, speedRatio));
+    const baseFov = computeAdaptiveFov(el.clientWidth, el.clientHeight, 34, true);
+    const fovKick = runtime.reducedMotion ? 0 : 4.5 * Math.max(0, Math.min(1, speedRatio));
     this.setFovSafe(baseFov + fovKick);
 
     // Critically damped yaw smoothing (shortest arc)
@@ -435,7 +438,7 @@ export class CameraDirector {
     const pitchShake = shakeAmt * 1.2 * noise1D(timeSec * 33.7 + 17.3);
     const rollShake = shakeAmt * 2.5 * noise1D(timeSec * 27.1 + 41.9);
 
-    const safePitch = Math.max(45, Math.min(83, targetPitch + pitchShake));
+    const safePitch = Math.max(45, Math.min(84.5, targetPitch + pitchShake));
     const safeRoll = Math.max(-5, Math.min(5, this.smoothedRoll + rollShake));
 
     try {

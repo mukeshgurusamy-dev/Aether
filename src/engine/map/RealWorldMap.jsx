@@ -86,6 +86,9 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
     const mobile = isMobileDevice();
     const initialCity = useNowcastStore.getState().activeCity;
 
+    if (typeof maplibregl.prewarm === 'function') {
+      maplibregl.prewarm();
+    }
     if (typeof maplibregl.setWorkerUrl === 'function') {
       maplibregl.setWorkerUrl(maplibreWorkerUrl);
     }
@@ -93,9 +96,10 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
     const map = new maplibregl.Map({
       container: el,
       style: STYLE_URL,
+      validateStyle: false,
       center: [initialCity.longitude, initialCity.latitude],
-      zoom: 16.0,
-      pitch: 76,
+      zoom: 16.5,
+      pitch: 80,
       bearing: -16,
       maxPitch: 85,
       centerClampedToGround: false,
@@ -249,8 +253,13 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 w-full h-full z-0"
+      className={`fixed inset-0 w-full h-full transition-opacity duration-500 ${
+        beat === 'beat5_game'
+          ? 'z-0 opacity-100 pointer-events-auto'
+          : '-z-10 opacity-0 pointer-events-none'
+      }`}
       aria-label="Live 3D city map"
+      aria-hidden={beat !== 'beat5_game'}
     />
   );
 }
