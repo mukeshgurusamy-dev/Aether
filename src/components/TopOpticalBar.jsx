@@ -1,0 +1,189 @@
+import { useEffect, useRef } from 'react';
+import { Compass, FlaskConical, Search, Sparkles } from 'lucide-react';
+import { useNowcastStore, runtime } from '../store/useNowcastStore.js';
+import { formatCoord, formatMiniClock } from '../utils/time.js';
+import { soundscape } from '../engine/audio/SoundscapeEngine.js';
+
+/**
+ * Plane 5 — Borderless Top Optical Bar.
+ * - Direct DOM ref mutations for the 4-bar FFT Audio Equalizer (zero React re-renders)
+ * - Clickable City & Coordinates trigger (or '/') for Spotlight Search
+ * - Quick-switch Pinned Cities with live mini-clocks
+ * - °C/°F unit toggle, Zen Mode ('Z'), and Atmosphere Lab toggle
+ */
+
+export default function TopOpticalBar({ onSelectCity }) {
+  const activeCity = useNowcastStore((s) => s.activeCity);
+  const pinnedCities = useNowcastStore((s) => s.pinnedCities);
+  const unit = useNowcastStore((s) => s.unit);
+  const audioEnabled = useNowcastStore((s) => s.audioEnabled);
+  const mixerOpen = useNowcastStore((s) => s.mixerOpen);
+  const labOpen = useNowcastStore((s) => s.labOpen);
+  const zenMode = useNowcastStore((s) => s.zenMode);
+  const beat = useNowcastStore((s) => s.beat);
+
+  const toggleUnit = useNowcastStore((s) => s.toggleUnit);
+  const setSpotlightOpen = useNowcastStore((s) => s.setSpotlightOpen);
+  const setMixerOpen = useNowcastStore((s) => s.setMixerOpen);
+  const setLabOpen = useNowcastStore((s) => s.setLabOpen);
+  const toggleZenMode = useNowcastStore((s) => s.toggleZenMode);
+  const setAudioEnabled = useNowcastStore((s) => s.setAudioEnabled);
+
+  const barRefs = useRef([null, null, null, null]);
+  const miniClockRefs = useRef({});
+  const spectrumBuf = useRef(new Float32Array(4));
+
+  // Update 20 Hz equalizer bars via direct DOM ref mutations (zero React VDOM churn)
+  useEffect(() => {
+    let lastEq = 0;
+    const eqInterval = setInterval(() => {
+      const now = performance.now();
+      if (now - lastEq < 45 || document.hidden) return;
+      lastEq = now;
+      soundscape.getSpectrumNormalized(spectrumBuf.current);
+      for (let i = 0; i < 4; i++) {
+        const el = barRefs.current[i];
+        if (el) {
+          el.style.transform = `scaleY(${spectrumBuf.current[i].toFixed(2)})`;
+        }
+      }
+    }, 50);
+
+    // Update pinned city mini-clocks once per 15s directly
+    const updateMiniClocks = () => {
+      const d = new Date();
+      for (const c of useNowcastStore.getState().pinnedCities) {
+        const el = miniClockRefs.current[c.id];
+        if (el) el.textContent = formatMiniClock(d, c.timezone);
+      }
+    };
+    updateMiniClocks();
+    const clockInterval = setInterval(updateMiniClocks, 15000);
+
+    return () => {
+      clearInterval(eqInterval);
+      clearInterval(clockInterval);
+    };
+  }, [pinnedCities]);
+
+  if (zenMode || beat === 'beat5_game') return null;
+
+  const handleEqualizerClick = () => {
+    if (!audioEnabled) {
+      setAudioEnabled(true);
+      soundscape.setEnabled(true);
+      setMixerOpen(true);
+    } else {
+      setMixerOpen(!mixerOpen);
+    }
+  };
+
+  return (
+    <header className="fixed top-0 inset-x-0 z-40 px-4 sm:px-8 pt-4 pb-2 pointer-events-auto">
+      <div className="flex items-center justify-between gap-3 border-b border-white/18 pb-2.5 optical-text-shadow">
+        {/* Left: City & Coordinates Spotlight Trigger */}
+        <button
+          type="button"
+          onClick={() => setSpotlightOpen(true)}
+          className="group flex items-center gap-2.5 text-left hover:opacity-100 opacity-95 transition-opacity cursor-pointer"
+          title="Search any city (press /)"
+        >
+          <Search className="w-4 h-4 text-sky-300/90 group-hover:scale-110 transition-transform" />
+          <span className="font-display text-sm sm:text-base font-semibold tracking-wide uppercase">
+            {activeCity.name}
+            {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
+          </span>
+          <span className="hidden md:inline font-mono-optical text-[11px] text-white/60 tracking-wider">
+            {formatCoord(activeCity.latitude, activeCity.longitude)}
+          </span>
+          <span className="hidden lg:inline text-[10px] text-white/45 border border-white/20 rounded px-1.5 py-0.2 font-mono-optical">
+            /
+          </span>
+        </button>
+
+        {/* Center: Quick-Switch Pinned Cities (Desktop) */}
+        <nav className="hidden lg:flex items-center gap-5 text-xs tracking-wide" aria-label="Pinned cities">
+          {pinnedCities.map((c) => {
+            const isActive = c.name === activeCity.name && Math.abs(c.latitude - activeCity.latitude) < 0.1;
+            return (
+              <button
+                key={c.id || c.name}
+                type="button"
+                onClick={() => onSelectCity(c)}
+                className={`flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  isActive ? 'text-white font-medium' : 'text-white/55 hover:text-white/90'
+                }`}
+              >
+                <span className={`w-1 h-1 rounded-full ${isActive ? 'bg-sky-300' : 'bg-transparent'}`} />
+                <span>{c.name}</span>
+                <span
+                  ref={(el) => {
+                    miniClockRefs.current[c.id] = el;
+                  }}
+                  className="font-mono-optical text-[11px] opacity-75"
+                >
+                  {formatMiniClock(new Date(), c.timezone)}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Right: Equalizer, °C/°F, Zen, Lab */}
+        <div className="flex items-center gap-3 sm:gap-4 text-xs font-medium">
+          <button
+            type="button"
+            onClick={handleEqualizerClick}
+            className={`flex items-end gap-[2.5px] h-4 px-1.5 py-0.5 cursor-pointer transition-opacity ${
+              audioEnabled ? 'opacity-100 text-sky-300' : 'opacity-65 hover:opacity-100 text-white'
+            }`}
+            title={audioEnabled ? 'Open Sound Mixer' : 'Enable Ambient Weather Audio'}
+            aria-label="Soundscape Equalizer"
+          >
+            {[0, 1, 2, 3].map((idx) => (
+              <span
+                key={idx}
+                ref={(el) => {
+                  barRefs.current[idx] = el;
+                }}
+                className="w-[2px] h-3.5 bg-current rounded-full origin-bottom will-change-transform"
+                style={{ transform: 'scaleY(0.25)' }}
+              />
+            ))}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleUnit}
+            className="font-mono-optical text-xs tracking-wider text-white/80 hover:text-white cursor-pointer px-1"
+            title="Switch °C / °F"
+          >
+            °{unit}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleZenMode}
+            className="hidden sm:flex items-center gap-1 text-white/75 hover:text-white cursor-pointer"
+            title="Zen Cinema Mode (press Z)"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="text-[11px] uppercase tracking-wider">Zen</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLabOpen(!labOpen)}
+            className={`flex items-center gap-1 cursor-pointer transition-colors ${
+              labOpen ? 'text-sky-300' : 'text-white/75 hover:text-white'
+            }`}
+            title="Atmosphere Lab — Test any weather & character scene"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span className="text-[11px] uppercase tracking-wider">Lab</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

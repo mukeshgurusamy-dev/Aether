@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from 'react';
+import { Command } from 'cmdk';
+import { MapPin, Navigation, Pin, Search, X } from 'lucide-react';
+import { reverseLookupCity, searchCities, SUGGESTED_CITIES } from '../services/weatherApi.js';
+import { countryCodeToFlag, formatCoord } from '../utils/time.js';
+import { useNowcastStore } from '../store/useNowcastStore.js';
+
+/**
+ * Plane 5 — Invisible Spotlight Command Search ('/' or click city name).
+ * Powered by cmdk (shouldFilter={false}) + AbortController async Open-Meteo Geocoding.
+ */
+
+export default function SpotlightSearch({ onSelectCity }) {
+  const open = useNowcastStore((s) => s.spotlightOpen);
+  const setOpen = useNowcastStore((s) => s.setSpotlightOpen);
+  const pinnedCities = useNowcastStore((s) => s.pinnedCities);
+  const togglePinCity = useNowcastStore((s) => s.togglePinCity);
+
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState(SUGGESTED_CITIES);
+  const [searching, setSearching] = useState(false);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const inputRef = useRef(null);
+
+  // Global '/' or Cmd/Ctrl+K hotkey
+  useEffect(() => {
+    const onKey = (e) => {
+      if (useNowcastStore.getState().beat === 'beat5_game') return;
+      if ((e.key === '/' && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        setOpen(true);
+      } else if (e.key === 'Escape' && useNowcastStore.getState().spotlightOpen) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setOpen]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setResults(SUGGESTED_CITIES);
+      setTimeout(() => inputRef.current?.focus(), 30);
+    }
+  }, [open]);
+
+  // Debounced Open-Meteo Geocoding with AbortController
+  useEffect(() => {
+    if (!open) return;
+    const q = query.trim();
+    if (q.length < 2) {
+      setResults(SUGGESTED_CITIES);
+      setSearching(false);
+      return;
+    }
+
+    const ac = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const found = await searchCities(q, { signal: ac.signal });
+        setResults(found);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setResults([]);
+        }
+      } finally {
+        setSearching(false);
+      }
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+    };
+  }, [query, open]);
+
+  const handleUseGps = () => {
+    if (!navigator.geolocation) return;
+    setGpsBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const city = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+        setGpsBusy(false);
+        setOpen(false);
+        onSelectCity(city);
+      },
+      () => {
+        setGpsBusy(false);
+      },
+      { enableHighAccuracy: false, timeout: 7000 }
+    );
+  };
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-[#070b14]/75"
+      onClick={() => setOpen(false)}
+    >
+      <div
+        className="w-full max-w-xl animate-optical-bloom"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Command shouldFilter={false} className="w-full text-white">
+          <div className="flex items-center gap-3 border-b border-white/30 pb-3">
+            <Search className="w-5 h-5 text-sky-300 shrink-0" />
+            <Command.Input
+              ref={inputRef}
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search any city or neighborhood on Earth..."
+              className="w-full bg-transparent text-lg sm:text-xl font-display text-white placeholder:text-white/45 outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleUseGps}
+              disabled={gpsBusy}
+              className="flex items-center gap-1.5 text-xs font-mono-optical text-sky-300 hover:text-white border border-sky-300/35 rounded-full px-3 py-1 shrink-0 cursor-pointer transition-colors"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>{gpsBusy ? 'LOCATING' : 'GPS'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="text-white/55 hover:text-white p-1 cursor-pointer"
+              aria-label="Close search"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <Command.List className="mt-3 max-h-[55vh] overflow-y-auto divide-y divide-white/10">
+            {searching && (
+              <div className="py-4 text-xs font-mono-optical text-white/60">
+                Searching global gazetteer...
+              </div>
+            )}
+            {!searching && results.length === 0 && (
+              <Command.Empty className="py-6 text-sm text-white/60">
+                No matching places found. Try another city name.
+              </Command.Empty>
+            )}
+            {results.map((city) => {
+              const isPinned = pinnedCities.some((p) => p.name === city.name);
+              return (
+                <Command.Item
+                  key={city.id}
+                  value={`${city.name} ${city.country}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    onSelectCity(city);
+                  }}
+                  className="flex items-center justify-between gap-3 px-2 py-3 rounded-lg cursor-pointer transition-colors hover:bg-white/10"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-lg shrink-0">{countryCodeToFlag(city.country_code)}</span>
+                    <div className="min-w-0">
+                      <div className="font-display text-sm sm:text-base font-medium truncate">
+                        {city.name}
+                        {city.admin1 ? <span className="text-white/55 font-normal">, {city.admin1}</span> : null}
+                      </div>
+                      <div className="text-xs text-white/50 truncate">{city.country}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="hidden sm:inline font-mono-optical text-[11px] text-white/50">
+                      {formatCoord(city.latitude, city.longitude)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        togglePinCity(city);
+                      }}
+                      className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                        isPinned ? 'text-sky-300' : 'text-white/35 hover:text-white/80'
+                      }`}
+                      title={isPinned ? 'Unpin city' : 'Pin city'}
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </Command.Item>
+              );
+            })}
+          </Command.List>
+
+          <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono-optical text-white/45">
+            <span className="flex items-center gap-1.5">
+              <MapPin className="w-3 h-3" /> Open-Meteo Global Geocoding
+            </span>
+            <span>↑↓ Navigate · Enter Fly · Esc Close</span>
+          </div>
+        </Command>
+      </div>
+    </div>
+  );
+}
