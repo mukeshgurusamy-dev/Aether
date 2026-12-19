@@ -183,10 +183,40 @@ export class CameraDirector {
       fov: this.lastAppliedFov > 0 ? this.lastAppliedFov : baseFov,
     };
 
+    const cRad = (headingDeg * Math.PI) / 180;
+    const armMax = 22.0;
+    const cosLat = Math.max(0.15, Math.cos((targetLat * Math.PI) / 180));
+    const camLng = targetLng - (Math.sin(cRad) * armMax) / (111320 * cosLat);
+    const camLat = targetLat - (Math.cos(cRad) * armMax) / 111320;
+
+    let swoopCenterLng = targetLng;
+    let swoopCenterLat = targetLat;
+    let swoopZoom = 19.2;
+    try {
+      if (typeof this.map.calculateCameraOptionsFromCameraLngLatAltRotation === 'function') {
+        const exact = this.map.calculateCameraOptionsFromCameraLngLatAltRotation(
+          [camLng, camLat],
+          8.5,
+          headingDeg,
+          75.3,
+          0
+        );
+        if (exact?.center) {
+          swoopCenterLng = exact.center.lng;
+          swoopCenterLat = exact.center.lat;
+        }
+        if (typeof exact?.zoom === 'number') {
+          swoopZoom = exact.zoom;
+        }
+      }
+    } catch {
+      // fallback to defaults
+    }
+
     this.swoopTarget = {
-      lng: targetLng,
-      lat: targetLat,
-      zoom: 18.6,
+      lng: swoopCenterLng,
+      lat: swoopCenterLat,
+      zoom: swoopZoom,
       pitch: 75.3,
       bearing: headingDeg,
       fov: baseFov,

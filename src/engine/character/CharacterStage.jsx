@@ -61,14 +61,15 @@ export default function CharacterStage({ profile, ambientTint }) {
     }
   }, [introSequenceId, beat]);
 
-  // Safety timeout so intro never hangs even if a video codec stalls
+  // Safety timeout so intro never hangs; starts only once mapIdleReady allows Beat 1 playback
   useEffect(() => {
     if (beat === 'beat1_intro') {
+      if (!mapIdleReady) return undefined;
       const id = setTimeout(() => {
         if (useNowcastStore.getState().beat === 'beat1_intro') {
           setBeat('beat2_run');
         }
-      }, 4800);
+      }, 6500);
       return () => clearTimeout(id);
     }
     if (beat === 'beat2_run') {
@@ -77,7 +78,7 @@ export default function CharacterStage({ profile, ambientTint }) {
         if (useNowcastStore.getState().beat === 'beat2_run') {
           setBeat('beat3_wave');
         }
-      }, 4400);
+      }, 4800);
       return () => clearTimeout(id);
     }
     if (beat === 'beat3_wave') {
@@ -90,11 +91,11 @@ export default function CharacterStage({ profile, ambientTint }) {
         if (useNowcastStore.getState().beat === 'beat3_wave') {
           setBeat('beat4_cta');
         }
-      }, 3600);
+      }, 4000);
       return () => clearTimeout(id);
     }
     return undefined;
-  }, [beat, introSequenceId, setBeat]);
+  }, [beat, mapIdleReady, introSequenceId, setBeat]);
 
   // Direct DOM transform positioning in the EXACT same frame commit as MapLibre jumpTo!
   useEffect(() => {

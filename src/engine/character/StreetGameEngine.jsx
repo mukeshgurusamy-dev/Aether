@@ -317,6 +317,7 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
     const FIXED_DT = 1 / 60;
     let streetPollTimer = 0;
     let hudTimer = 0;
+    let prevCamHeading = camHeading;
 
     const unsubPhys = frameScheduler.register('physics', (dt, timeSec) => {
       if (runtime.jumpQueued) {
@@ -532,7 +533,11 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
           posY - fwdN * camDist
         );
 
-        // Atomic MapLibre v6.22 chase camera jumpTo
+        // Atomic MapLibre v6.22 chase camera jumpTo with real turn banking yawRate
+        const dYaw = (((camHeading - prevCamHeading + 540) % 360) - 180);
+        const yawRateDegSec = dYaw / Math.max(0.001, dt);
+        prevCamHeading = camHeading;
+
         cameraDirector.applyChaseCamera({
           camLng,
           camLat,
@@ -540,7 +545,7 @@ export default function StreetGameEngine({ profile, activeCity, current }) {
           targetBearing: camHeading,
           targetPitch: 75.3,
           speedRatio: runtime.playerSpeed / 8.4,
-          yawRateDegSec: 0,
+          yawRateDegSec,
           dt,
           timeSec,
         });
