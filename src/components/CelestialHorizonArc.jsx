@@ -1,0 +1,158 @@
+import { useCallback, useRef } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { formatHourLabel, formatShortHour } from '../utils/time.js';
+import { formatTemp } from '../utils/units.js';
+import { useNowcastStore } from '../store/useNowcastStore.js';
+
+/**
+ * Plane 5 — Draggable Celestial Horizon Arc.
+ * Grab & drag the glowing Sun/Moon orb across the horizon curve to scrub 24 hours live
+ * across MapLibre 3D solar lighting, sky radiance, weather particles, character scene & audio.
+ */
+
+export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing }) {
+  const scrubHourIndex = useNowcastStore((s) => s.scrubHourIndex);
+  const setScrubHour = useNowcastStore((s) => s.setScrubHour);
+  const restoreLive = useNowcastStore((s) => s.restoreLive);
+  const unit = useNowcastStore((s) => s.unit);
+  const zenMode = useNowcastStore((s) => s.zenMode);
+  const beat = useNowcastStore((s) => s.beat);
+
+  const trackRef = useRef(null);
+  const draggingRef = useRef(false);
+
+  const activeIdx = scrubHourIndex ?? 0;
+  const maxIdx = Math.max(1, hourly.length - 1);
+  const progress = Math.max(0, Math.min(1, activeIdx / maxIdx));
+
+  const updateFromClientX = useCallback(
+    (clientX) => {
+      const el = trackRef.current;
+      if (!el || hourly.length === 0) return;
+      const rect = el.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const idx = Math.round(ratio * (hourly.length - 1));
+      setScrubHour(idx === 0 ? null : idx);
+    },
+    [hourly.length, setScrubHour]
+  );
+
+  if (zenMode || beat === 'beat5_game' || hourly.length === 0) return null;
+
+  // Parabolic arc height for orb along the horizon
+  const arcY = Math.sin(progress * Math.PI) * 18;
+  const activeHour = hourly[activeIdx];
+  const isNightOrb = (activeHour?.is_day ?? 1) === 0;
+
+  return (
+    <div className="fixed bottom-[64px] sm:bottom-[68px] inset-x-0 z-35 px-4 sm:px-10 pointer-events-auto">
+      <div className="max-w-[920px] mx-auto">
+        {/* Scrubbing readout + Return to Live pill */}
+        <div className="flex items-center justify-between text-[11px] font-mono-optical text-white/75 mb-1 optical-text-shadow">
+          <span>
+            {solar?.sunrise
+              ? `☀ ${solar.sunrise.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              : '24H TIMELINE'}
+          </span>
+
+          {isScrubbing ? (
+            <button
+              type="button"
+              onClick={restoreLive}
+              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-amber-300/65 text-amber-200 hover:bg-amber-300/15 cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>
+                {formatHourLabel(activeHour?.time)} · {formatTemp(activeHour?.temperature_2m, unit)} · RETURN TO LIVE
+              </span>
+            </button>
+          ) : (
+            <span className="text-white/55 tracking-wider uppercase text-[10px]">
+              Drag orb to preview 24h sky
+            </span>
+          )}
+
+          <span>
+            {solar?.sunset
+              ? `${solar.sunset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ☾`
+              : '+24H'}
+          </span>
+        </div>
+
+        {/* Interactive SVG Celestial Curve */}
+        <div
+          ref={trackRef}
+          className="relative h-9 flex items-end cursor-ew-resize touch-none"
+          onPointerDown={(e) => {
+            draggingRef.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            updateFromClientX(e.clientX);
+          }}
+          onPointerMove={(e) => {
+            if (draggingRef.current) updateFromClientX(e.clientX);
+          }}
+          onPointerUp={(e) => {
+            draggingRef.current = false;
+            try {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            } catch {
+              // ignore
+            }
+          }}
+        >
+          <svg
+            viewBox="0 0 1000 34"
+            preserveAspectRatio="none"
+            className="w-full h-8 overflow-visible pointer-events-none"
+          >
+            <path
+              d="M 0 30 Q 500 -6 1000 30"
+              fill="none"
+              stroke="rgba(255,255,255,0.24)"
+              strokeWidth="1.2"
+            />
+            {hourly.map((h, i) => {
+              if (i % 3 !== 0 && i !== hourly.length - 1) return null;
+              const t = i / maxIdx;
+              const x = t * 1000;
+              const y = 30 - Math.sin(t * Math.PI) * 18;
+              return (
+                <g key={h.time}>
+                  <circle cx={x} cy={y} r="2" fill={i === activeIdx ? '#7dd3fc' : 'rgba(255,255,255,0.4)'} />
+                  <text
+                    x={x}
+                    y={y + 13}
+                    textAnchor="middle"
+                    fill="rgba(255,255,255,0.48)"
+                    fontSize="9"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {i === 0 ? 'NOW' : formatShortHour(h.time)}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Draggable Glowing Sun / Moon Orb */}
+          <div
+            className="absolute pointer-events-none transition-transform duration-75"
+            style={{
+              left: `${progress * 100}%`,
+              bottom: `${4 + arcY}px`,
+              transform: 'translate(-50%, 50%)',
+            }}
+          >
+            <div
+              className={`w-4 h-4 rounded-full border border-white ${
+                isNightOrb
+                  ? 'bg-sky-200 shadow-[0_0_16px_rgba(186,230,253,0.9)]'
+                  : 'bg-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.95)]'
+              }`}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
