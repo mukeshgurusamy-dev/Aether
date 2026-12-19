@@ -1,4 +1,4 @@
-import SunCalc from 'suncalc';
+import * as SunCalc from 'suncalc';
 import { lerpHexOklab } from '../../utils/colorAndContrast.js';
 import { ineichenLinkeTurbidity, kastenYoungAirMass } from '../../utils/insights.js';
 
