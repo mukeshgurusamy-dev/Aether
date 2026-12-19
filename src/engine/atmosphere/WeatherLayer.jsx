@@ -20,6 +20,7 @@ const MAX_LEAVES = 64;
 const MAX_DUST = 160;
 const MAX_STARS = 110;
 const MAX_CLOUDS = 10;
+const MAX_Z_FX = 96; // 2.5D Z-axis perspective footstep splashes, snow-kicks, hail & CoC bokeh
 
 function generateLightningSegments(x0, y0, x1, y1, depth, out) {
   if (depth <= 0) {
@@ -158,6 +159,19 @@ export default function WeatherLayer({ current, profile, activeCity }) {
     let nextLightningAt = 3.2 + Math.random() * 3.5;
     let boltSegments = [];
     let boltTimer = 0;
+
+    // 2.5D Z-Axis Perspective Particle Pool (SoA, zero GC)
+    const zPx = new Float32Array(MAX_Z_FX);
+    const zPy = new Float32Array(MAX_Z_FX);
+    const zPz = new Float32Array(MAX_Z_FX);
+    const zVx = new Float32Array(MAX_Z_FX);
+    const zVy = new Float32Array(MAX_Z_FX);
+    const zVz = new Float32Array(MAX_Z_FX);
+    const zLife = new Float32Array(MAX_Z_FX);
+    const zKind = new Uint8Array(MAX_Z_FX); // 0=water splash, 1=snow kick, 2=bokeh snow, 3=wind streak
+    let zCursor = 0;
+    let footstepTimer = 0;
+    let bokehTimer = 0;
     let boltFlash = 0;
 
     const unsubFrame = frameScheduler.register('weather', (dt, timeSec) => {
@@ -489,6 +503,125 @@ export default function WeatherLayer({ current, profile, activeCity }) {
         }
       } else {
         runtime.lightningFlash = 0;
+      }
+
+      // 12. Gladstone-Dale Horizon Heat Mirage Shimmer (>= 36°C or Heatwave)
+      if (prof.isHeatwave || (cur.temperature_2m ?? 25) >= 36) {
+        const horizonY = height * (width < 768 ? 0.74 : 0.79);
+        ctx.save();
+        for (let b = 0; b < 5; b++) {
+          const yOff = horizonY - 12 - b * 9 + Math.sin(timeSec * 6.5 + b * 1.3) * 3;
+          const waveAlpha = 0.045 + 0.025 * Math.sin(timeSec * 8 + b);
+          const mGrad = ctx.createLinearGradient(0, yOff - 6, 0, yOff + 6);
+          mGrad.addColorStop(0, 'rgba(255, 215, 145, 0)');
+          mGrad.addColorStop(0.5, `rgba(255, 224, 165, ${waveAlpha.toFixed(3)})`);
+          mGrad.addColorStop(1, 'rgba(255, 215, 145, 0)');
+          ctx.fillStyle = mGrad;
+          ctx.fillRect(0, yOff - 6, width, 12);
+        }
+        ctx.restore();
+      }
+
+      // 13. Kinetic Wind Air-Streamlines (Windy / Storm)
+      if ((prof.isWindy || runtime.gustWindKmh >= 28) && !runtime.reducedMotion) {
+        ctx.strokeStyle = 'rgba(225, 240, 255, 0.16)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let s = 0; s < 5; s++) {
+          const sy = height * (0.22 + s * 0.13) + Math.sin(timeSec * 3.1 + s) * 14;
+          const sx = ((timeSec * (460 + s * 65) + s * 290) % (width + 320)) - 220;
+          ctx.moveTo(sx, sy);
+          ctx.bezierCurveTo(sx + 65, sy - 8, sx + 130, sy + 8, sx + 195, sy - 2);
+        }
+        ctx.stroke();
+      }
+
+      // 14. 2.5D Z-Axis Footstep Splashes, Snow-Kicks & Foreground CoC Bokeh Sweeps
+      if (!runtime.reducedMotion) {
+        if (runtime.charIsRunning && (prof.isWet || prof.isSnow)) {
+          footstepTimer += dt;
+          if (footstepTimer >= 0.14) {
+            footstepTimer = 0;
+            const kind = prof.isSnow ? 1 : 0;
+            const burst = kind === 0 ? 5 : 4;
+            for (let k = 0; k < burst; k++) {
+              zPx[zCursor] = runtime.charGroundX + (Math.random() - 0.5) * 26;
+              zPy[zCursor] = runtime.charGroundY - 2;
+              zPz[zCursor] = 10;
+              zVx[zCursor] = (Math.random() - 0.5) * 150;
+              zVy[zCursor] = -(65 + Math.random() * 115);
+              zVz[zCursor] = (Math.random() - 0.55) * 320; // -z flies toward camera lens!
+              zLife[zCursor] = 0.55 + Math.random() * 0.25;
+              zKind[zCursor] = kind;
+              zCursor = (zCursor + 1) % MAX_Z_FX;
+            }
+          }
+        }
+
+        // Foreground out-of-focus Circle-of-Confusion snow bokeh sweeping past lens
+        if (prof.isSnow) {
+          bokehTimer += dt;
+          if (bokehTimer >= 0.18) {
+            bokehTimer = 0;
+            zPx[zCursor] = Math.random() * width;
+            zPy[zCursor] = -20;
+            zPz[zCursor] = 160;
+            zVx[zCursor] = (Math.random() - 0.3) * 45 + windPxPerSec * 0.18;
+            zVy[zCursor] = 75 + Math.random() * 55;
+            zVz[zCursor] = -110; // approaches lens
+            zLife[zCursor] = 2.4;
+            zKind[zCursor] = 2;
+            zCursor = (zCursor + 1) % MAX_Z_FX;
+          }
+        }
+
+        const focal = 280;
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        for (let i = 0; i < MAX_Z_FX; i++) {
+          if (zLife[i] <= 0) continue;
+          zLife[i] -= dt;
+          if (zLife[i] <= 0) continue;
+
+          if (zKind[i] <= 1) {
+            zVy[i] += 360 * dt; // gravity on splashes/snow-kicks
+          }
+          zPx[i] += zVx[i] * dt;
+          zPy[i] += zVy[i] * dt;
+          zPz[i] = Math.max(-180, zPz[i] + zVz[i] * dt);
+
+          const denom = Math.max(45, focal + zPz[i]);
+          const scale = focal / denom;
+          const sx = cx + (zPx[i] - cx) * scale;
+          const sy = cy + (zPy[i] - cy) * scale;
+
+          if (zKind[i] === 0) {
+            // Water splash droplet scaling with Z-depth
+            const rad = Math.max(1.2, Math.min(7.5, 2.2 * scale));
+            const alpha = Math.min(0.85, zLife[i] * 1.4);
+            ctx.fillStyle = `rgba(210, 236, 255, ${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (zKind[i] === 1) {
+            // Snow kick puff scaling with Z-depth
+            const rad = Math.max(2, Math.min(11, 3.6 * scale));
+            const alpha = Math.min(0.75, zLife[i] * 1.1);
+            ctx.fillStyle = `rgba(242, 249, 255, ${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (zKind[i] === 2) {
+            // Foreground CoC Bokeh snowflake
+            const coc = Math.abs(zPz[i] - 120) * 0.055;
+            const rad = Math.max(3, Math.min(18, 2.5 * scale + coc));
+            const alpha = Math.min(0.28, (zLife[i] / 2.4) * 0.25);
+            ctx.fillStyle = `rgba(235, 246, 255, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
     });
 
