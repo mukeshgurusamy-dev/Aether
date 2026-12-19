@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import RealWorldMap from './engine/map/RealWorldMap.jsx';
+import WeatherLayer from './engine/atmosphere/WeatherLayer.jsx';
+import WetGlassLayer from './engine/atmosphere/WetGlassLayer.jsx';
+import CharacterStage from './engine/character/CharacterStage.jsx';
+import StreetGameEngine from './engine/character/StreetGameEngine.jsx';
+import TopOpticalBar from './components/TopOpticalBar.jsx';
+import SpotlightSearch from './components/SpotlightSearch.jsx';
+import DepthHero from './components/DepthHero.jsx';
+import CelestialHorizonArc from './components/CelestialHorizonArc.jsx';
+import OpticalTelemetryStrip from './components/OpticalTelemetryStrip.jsx';
+import TopographicWave from './components/TopographicWave.jsx';
+import PlayLiveBanner from './components/PlayLiveBanner.jsx';
+import GameHud from './components/GameHud.jsx';
+import SoundFaderRack from './components/SoundFaderRack.jsx';
+import AtmosphereLabBar from './components/AtmosphereLabBar.jsx';
+import { fetchCityWeather } from './services/weatherApi.js';
+import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.js';
+import { computeSolarState, synthesizeAtmospherePalette } from './engine/map/skyPhysics.js';
+import { buildAtmosphericWhisper, computeEpaAqi2024, stullWetBulb } from './utils/insights.js';
+import { formatHourLabel } from './utils/time.js';
+import { formatTemp } from './utils/units.js';
+import { frameScheduler } from './engine/core/FrameScheduler.js';
+import { soundscape } from './engine/audio/SoundscapeEngine.js';
+import { runtime, useNowcastStore } from './store/useNowcastStore.js';
+
+export default function App() {
+  const activeCity = useNowcastStore((s) => s.activeCity);
+  const weatherData = useNowcastStore((s) => s.weatherData);
+  const isLoading = useNowcastStore((s) => s.isLoading);
+  const error = useNowcastStore((s) => s.error);
+  const scrubHourIndex = useNowcastStore((s) => s.scrubHourIndex);
+  const activePresetId = useNowcastStore((s) => s.activePresetId);
+  const unit = useNowcastStore((s) => s.unit);
+  const zenMode = useNowcastStore((s) => s.zenMode);
+  const beat = useNowcastStore((s) => s.beat);
+
+  const setWeatherLoading = useNowcastStore((s) => s.setWeatherLoading);
+  const setWeatherData = useNowcastStore((s) => s.setWeatherData);
+  const setWeatherError = useNowcastStore((s) => s.setWeatherError);
+  const toggleZenMode = useNowcastStore((s) => s.toggleZenMode);
+  const setZenMode = useNowcastStore((s) => s.setZenMode);
+
+  const [scrimOpacity, setScrimOpacity] = useState(0.26);
+
+  // Start unified single-rAF FrameScheduler + hook audio/lightning events
+  useEffect(() => {
+    frameScheduler.start();
+
+    runtime.onLightningStrike = (distanceKm, tempC) => {
+      soundscape.triggerThunder(distanceKm, tempC);
+    };
+    runtime.onGlassShatter = () => {
+      soundscape.playGlassShatter();
+    };
+
+    const unsubAudioTick = frameScheduler.register('ui', (dt) => {
+      soundscape.tick(dt);
+    });
+
+    return () => {
+      unsubAudioTick();
+      frameScheduler.stop();
+    };
+  }, []);
+
+  // Global Zen Mode ('Z') shortcut & tap-to-exit Zen
+  useEffect(() => {
+    const onKey = (e) => {
+      if (useNowcastStore.getState().spotlightOpen) return;
+      if (useNowcastStore.getState().beat === 'beat5_game') return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key.toLowerCase() === 'z' && !e.metaKey && !e.ctrlKey) {
+        toggleZenMode();
+      } else if (e.key === 'Escape' && useNowcastStore.getState().zenMode) {
+        setZenMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleZenMode, setZenMode]);
+
+  const loadCity = useCallback(
+    async (city) => {
+      setWeatherLoading();
+      try {
+        const data = await fetchCityWeather(city);
+        setWeatherData(data);
+      } catch (err) {
+        setWeatherError(err?.message || 'Unable to load weather data');
+      }
+    },
+    [setWeatherLoading, setWeatherData, setWeatherError]
+  );
+
+  // Initial weather load
+  useEffect(() => {
+    loadCity(activeCity);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Derive active effective telemetry (Live vs 24h Scrubber vs Atmosphere Lab Preset)
+  const isScrubbing = scrubHourIndex !== null && scrubHourIndex > 0;
+  const activePreset = useMemo(
+    () => ATMOSPHERE_PRESETS.find((p) => p.id === activePresetId) || ATMOSPHERE_PRESETS[0],
+    [activePresetId]
+  );
+
+  const effectiveCurrent = useMemo(() => {
+    if (!weatherData) return null;
+    const base = isScrubbing
+      ? weatherData.hourly?.[scrubHourIndex] || weatherData.current
+      : weatherData.current;
+    if (activePreset?.patch) {
+      return { ...base, ...activePreset.patch };
+    }
+    return base;
+  }, [weatherData, isScrubbing, scrubHourIndex, activePreset]);
+
+  const effectiveDate = useMemo(() => {
+    if (isScrubbing && weatherData?.hourly?.[scrubHourIndex]?.time) {
+      return new Date(weatherData.hourly[scrubHourIndex].time);
+    }
+    return new Date();
+  }, [isScrubbing, weatherData, scrubHourIndex]);
+
+  const overrides = useMemo(() => {
+    if (!activePreset?.patch) return {};
+    return {
+      solarAltOverride: activePreset.patch.solarAltOverride,
+      solarAzOverride: activePreset.patch.solarAzOverride,
+    };
+  }, [activePreset]);
+
+  const solar = useMemo(() => {
+    return computeSolarState(effectiveDate, activeCity.latitude, activeCity.longitude, overrides);
+  }, [effectiveDate, activeCity.latitude, activeCity.longitude, overrides]);
+
+  const profile = useMemo(() => {
+    if (!effectiveCurrent) {
+      return resolveWeatherProfile({ latitude: activeCity.latitude });
+    }
+    const aqiVal = effectiveCurrent.us_aqi ?? computeEpaAqi2024(effectiveCurrent.pm2_5) ?? 30;
+    const resolved = resolveWeatherProfile({
+      weatherCode: effectiveCurrent.weather_code,
+      isDay: effectiveCurrent.is_day,
+      temperature: effectiveCurrent.temperature_2m,
+      windSpeed: effectiveCurrent.wind_speed_10m,
+      precipitation: effectiveCurrent.precipitation,
+      usAqi: aqiVal,
+      cloudCover: effectiveCurrent.cloud_cover,
+      solarAltitudeDeg: solar.altitudeDeg,
+      latitude: activeCity.latitude,
+    });
+    if (activePreset?.patch?.forceAurora) {
+      resolved.isAurora = true;
+    }
+    return resolved;
+  }, [effectiveCurrent, solar.altitudeDeg, activeCity.latitude, activePreset]);
+
+  const palette = useMemo(() => {
+    return synthesizeAtmospherePalette({
+      solar,
+      current: effectiveCurrent,
+      profile,
+      visibilityMeters: effectiveCurrent?.visibility ?? 15000,
+    });
+  }, [solar, effectiveCurrent, profile]);
+
+  // Update Audio weather profile & adaptive APCA HUD scrim (throttled on state change only)
+  useEffect(() => {
+    soundscape.setWeatherProfile(profile);
+    const bright = palette.brightness;
+    setScrimOpacity(bright > 0.65 ? 0.36 : bright > 0.4 ? 0.28 : 0.22);
+  }, [profile, palette.brightness]);
+
+  // Plain-English atmospheric whisper
+  const whisper = useMemo(() => {
+    if (!effectiveCurrent) return '';
+    const wetBulb = stullWetBulb(
+      effectiveCurrent.temperature_2m ?? 22,
+      effectiveCurrent.relative_humidity_2m ?? 55
+    );
+    const aqiVal = effectiveCurrent.us_aqi ?? computeEpaAqi2024(effectiveCurrent.pm2_5) ?? 30;
+    const upcomingRain = !isScrubbing
+      ? weatherData?.hourly?.slice(1, 8).find((h) => (h.precipitation_probability ?? 0) >= 55)
+      : null;
+
+    return buildAtmosphericWhisper({
+      profile,
+      current: effectiveCurrent,
+      wetBulb,
+      aqi: aqiVal,
+      nextPrecipHour: upcomingRain ? formatHourLabel(upcomingRain.time) : null,
+    });
+  }, [effectiveCurrent, profile, isScrubbing, weatherData]);
+
+  const tempStr = formatTemp(effectiveCurrent?.temperature_2m, unit, false);
+
+  return (
+    <main
+      className="relative w-full h-full overflow-hidden bg-[#070b14] text-white"
+      onClick={() => {
+        if (zenMode) setZenMode(false);
+      }}
+    >
+      {/* Plane 1: Real-World 3D City Map (MapLibre v6 + OpenFreeMap + CameraDirector) */}
+      <RealWorldMap
+        effectiveCurrent={effectiveCurrent}
+        profile={profile}
+        activeCity={activeCity}
+        isScrubbing={isScrubbing}
+        effectiveDate={effectiveDate}
+        overrides={overrides}
+      />
+
+      {/* Top/Bottom soft RGBA APCA legibility scrims (ZERO backdrop-filter: blur!) */}
+      <div
+        className="fixed inset-0 z-5 pointer-events-none transition-opacity duration-500"
+        style={{
+          background: `linear-gradient(180deg, rgba(7,11,20,${scrimOpacity}) 0%, rgba(7,11,20,0) 42%, rgba(7,11,20,0) 70%, rgba(7,11,20,${Math.min(
+            0.62,
+            scrimOpacity + 0.16
+          )}) 100%)`,
+        }}
+      />
+
+      {/* Plane 2: 2.5D WebGL2 Chroma-Key Teen Character (12 Flow Clips) */}
+      <CharacterStage profile={profile} ambientTint={palette.ambientTint} />
+
+      {/* Beat 5: Real-World 3D Street Gameplay Physics & Collectibles */}
+      <StreetGameEngine
+        profile={profile}
+        activeCity={activeCity}
+        current={effectiveCurrent}
+      />
+
+      {/* Plane 3: 60 FPS Hardware-Accelerated 2D Canvas Weather */}
+      <WeatherLayer
+        current={effectiveCurrent}
+        profile={profile}
+        activeCity={activeCity}
+      />
+
+      {/* Plane 4: Instanced Dual-Mode Wet-Glass Refraction (Rain/Storm only, unmounts when dry!) */}
+      <WetGlassLayer
+        active={profile.isWet && !zenMode}
+        intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
+        tempText={tempStr}
+        conditionLabel={profile.label}
+      />
+
+      {/* Plane 5: Zero-Card "Living Horizon" Optical HUD */}
+      <TopOpticalBar onSelectCity={loadCity} />
+
+      <DepthHero
+        activeCity={activeCity}
+        effectiveCurrent={effectiveCurrent}
+        profile={profile}
+        whisper={whisper}
+        solar={solar}
+        isPreviewMode={isScrubbing || activePresetId !== 'live'}
+        previewTimeIso={isScrubbing ? weatherData?.hourly?.[scrubHourIndex]?.time : null}
+      />
+
+      <PlayLiveBanner activeCity={activeCity} />
+
+      <CelestialHorizonArc
+        hourly={weatherData?.hourly || []}
+        solar={solar}
+        isScrubbing={isScrubbing}
+      />
+
+      <OpticalTelemetryStrip
+        current={effectiveCurrent}
+        daily={weatherData?.daily || []}
+      />
+
+      <TopographicWave daily={weatherData?.daily || []} />
+      <SoundFaderRack />
+      <AtmosphereLabBar />
+      <SpotlightSearch onSelectCity={loadCity} />
+
+      <GameHud
+        activeCity={activeCity}
+        effectiveCurrent={effectiveCurrent}
+        profile={profile}
+      />
+
+      {/* Subtle non-blocking status/error notice */}
+      {isLoading && !weatherData && (
+        <div className="fixed bottom-20 left-6 z-50 font-mono-optical text-xs text-white/75 optical-text-shadow">
+          Syncing live atmospheric telemetry...
+        </div>
+      )}
+      {error && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-red-950/80 border border-red-400/40 text-xs font-mono-optical text-red-200">
+          {error}
+        </div>
+      )}
+      {zenMode && beat !== 'beat5_game' && (
+        <div className="fixed bottom-4 inset-x-0 z-50 text-center font-mono-optical text-[10px] uppercase tracking-widest text-white/45 pointer-events-none">
+          Zen Mode · Tap anywhere or press Z to return
+        </div>
+      )}
+    </main>
+  );
+}

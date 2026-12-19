@@ -1,0 +1,57 @@
+import { X } from 'lucide-react';
+import { ATMOSPHERE_PRESETS } from '../services/wmoCodes.js';
+import { useNowcastStore } from '../store/useNowcastStore.js';
+
+/**
+ * Plane 5 — Subtle Floating Atmosphere Lab Bar.
+ * Lets anyone preview all 11 weather & season worlds (Storm, Snow, Golden Hour,
+ * Monsoon, Heatwave, Gale, Dust, Aurora, Fog) live on ANY real 3D city.
+ */
+
+export default function AtmosphereLabBar() {
+  const labOpen = useNowcastStore((s) => s.labOpen);
+  const setLabOpen = useNowcastStore((s) => s.setLabOpen);
+  const activePresetId = useNowcastStore((s) => s.activePresetId);
+  const applyPreset = useNowcastStore((s) => s.applyPreset);
+
+  if (!labOpen) return null;
+
+  return (
+    <div
+      className="fixed top-[58px] inset-x-0 z-45 px-4 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
+      role="dialog"
+      aria-label="Atmosphere Lab weather simulator"
+    >
+      <div className="pointer-events-auto max-w-4xl flex items-center gap-2 overflow-x-auto no-scrollbar px-3 py-2 rounded-full bg-[#070b14]/85 border border-white/20">
+        <span className="text-[10px] font-mono-optical uppercase tracking-widest text-sky-300 pl-1 pr-2 shrink-0">
+          Atmosphere Lab
+        </span>
+        {ATMOSPHERE_PRESETS.map((p) => {
+          const active = activePresetId === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => applyPreset(p.id)}
+              className={`px-3 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap cursor-pointer transition-colors ${
+                active
+                  ? 'bg-white text-[#070b14] font-semibold'
+                  : 'text-white/75 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setLabOpen(false)}
+          className="text-white/60 hover:text-white p-1 shrink-0 cursor-pointer"
+          aria-label="Close Atmosphere Lab"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
