@@ -34,6 +34,7 @@ export default function App() {
   const activePresetId = useNowcastStore((s) => s.activePresetId);
   const unit = useNowcastStore((s) => s.unit);
   const zenMode = useNowcastStore((s) => s.zenMode);
+  const labOpen = useNowcastStore((s) => s.labOpen);
   const beat = useNowcastStore((s) => s.beat);
 
   const setWeatherLoading = useNowcastStore((s) => s.setWeatherLoading);
@@ -249,6 +250,7 @@ export default function App() {
         intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
         tempText={tempStr}
         conditionLabel={profile.label}
+        labOpen={labOpen}
       />
 
       {/* Plane 5: Zero-Card "Living Horizon" Optical HUD */}

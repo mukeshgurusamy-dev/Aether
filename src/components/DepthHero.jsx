@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { formatCityClock, getRelativeTimeDelta, getSolarPhase } from '../utils/time.js';
+import { formatCityClock, formatHourLabel, formatShortDay, getRelativeTimeDelta, getSolarPhase } from '../utils/time.js';
 import { formatTemp } from '../utils/units.js';
 import { runtime, useNowcastStore } from '../store/useNowcastStore.js';
 
@@ -39,10 +39,17 @@ export default function DepthHero({
   useEffect(() => {
     const tz = activeCity?.timezone;
     const tick = () => {
-      const targetDate =
-        isPreviewMode && previewTimeIso ? new Date(previewTimeIso) : new Date();
-      const formatted = formatCityClock(targetDate, tz);
-      if (hmsRef.current) hmsRef.current.textContent = isPreviewMode ? formatted.hm : formatted.hms;
+      if (isPreviewMode && previewTimeIso) {
+        const label = formatHourLabel(previewTimeIso);
+        const [hm, ampm] = label.split(' ');
+        if (hmsRef.current) hmsRef.current.textContent = hm || '--:--';
+        if (ampmRef.current) ampmRef.current.textContent = ampm || '';
+        const datePart = previewTimeIso.slice(0, 10);
+        if (dateRef.current) dateRef.current.textContent = datePart ? formatShortDay(datePart, 0) : 'Forecast';
+        return;
+      }
+      const formatted = formatCityClock(new Date(), tz);
+      if (hmsRef.current) hmsRef.current.textContent = formatted.hms;
       if (ampmRef.current) ampmRef.current.textContent = formatted.ampm;
       if (dateRef.current) dateRef.current.textContent = formatted.dateLabel;
     };
@@ -58,60 +65,60 @@ export default function DepthHero({
 
   return (
     <section
-      className={`fixed inset-x-0 z-25 px-6 sm:px-12 pointer-events-none select-none transition-all duration-300 ${
-        labOpen ? 'top-[106px] sm:top-[112px]' : 'top-[62px] sm:top-[72px]'
+      className={`fixed inset-x-0 z-25 px-4 sm:px-12 pointer-events-none select-none transition-all duration-300 ${
+        labOpen ? 'top-[104px] sm:top-[112px]' : 'top-[58px] sm:top-[72px]'
       }`}
       aria-label="Current weather and local city time"
     >
-      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 max-w-[1440px] mx-auto">
+      <div className="flex flex-row items-start justify-between gap-3 sm:gap-4 max-w-[1440px] mx-auto">
         {/* Left: Giant Sculptural Temperature & Condition (Raindrops refract right over this!) */}
-        <div className="optical-hero-shadow">
-          <div className="flex items-baseline gap-2">
-            <h1 className="font-display font-medium tracking-[-0.04em] leading-[0.88] text-[84px] sm:text-[132px] lg:text-[164px] text-white/95 tabular-nums">
+        <div className="optical-hero-shadow min-w-0">
+          <div className="flex items-baseline gap-1.5 sm:gap-2">
+            <h1 className="font-display font-medium tracking-[-0.04em] leading-[0.88] text-[64px] sm:text-[132px] lg:text-[164px] text-white/95 tabular-nums">
               {tempStr}
             </h1>
-            <span className="font-mono-optical text-lg sm:text-2xl text-white/70 font-light">
+            <span className="font-mono-optical text-sm sm:text-2xl text-white/70 font-light">
               {unit}
             </span>
           </div>
 
-          <div className="mt-2 flex items-center gap-3">
-            <span className="font-display text-base sm:text-xl uppercase tracking-[0.18em] text-white/92 font-medium">
+          <div className="mt-1.5 sm:mt-2 flex items-center gap-2 sm:gap-3">
+            <span className="font-display text-xs sm:text-xl uppercase tracking-[0.16em] sm:tracking-[0.18em] text-white/92 font-medium">
               {profile?.label || 'Clear Sky'}
             </span>
             {isPreviewMode && (
-              <span className="text-[10px] font-mono-optical uppercase tracking-widest px-2 py-0.5 border border-amber-300/60 text-amber-200 rounded-full">
+              <span className="text-[9px] sm:text-[10px] font-mono-optical uppercase tracking-widest px-2 py-0.5 border border-amber-300/60 text-amber-200 rounded-full">
                 Preview
               </span>
             )}
           </div>
 
           {!zenMode && whisper && (
-            <p className="mt-2.5 max-w-md text-xs sm:text-sm text-white/80 leading-relaxed optical-text-shadow">
+            <p className="mt-1.5 sm:mt-2.5 max-w-[200px] sm:max-w-md text-[11px] sm:text-sm text-white/85 leading-snug sm:leading-relaxed optical-text-shadow">
               {whisper}
             </p>
           )}
         </div>
 
         {/* Right: Signature Live Ticking IANA City Clock & Date */}
-        <div className="md:text-right optical-text-shadow contain-paint">
-          <div className="inline-flex items-center gap-2 md:justify-end">
+        <div className="text-right optical-text-shadow contain-paint shrink-0">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 justify-end">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-shimmer-pulse" />
-            <span className="font-mono-optical text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-white/70">
+            <span className="font-mono-optical text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-white/75">
               {isPreviewMode ? 'Forecast Time' : 'Live City Time'}
             </span>
           </div>
 
-          <div className="mt-1 flex items-baseline md:justify-end gap-2">
+          <div className="mt-0.5 sm:mt-1 flex items-baseline justify-end gap-1.5 sm:gap-2">
             <span
               ref={hmsRef}
-              className="font-mono-optical text-2xl sm:text-4xl lg:text-[42px] font-medium tracking-tight text-white/95 tabular-nums"
+              className="font-mono-optical text-xl sm:text-4xl lg:text-[42px] font-medium tracking-tight text-white/95 tabular-nums"
             >
               --:--:--
             </span>
             <span
               ref={ampmRef}
-              className="font-mono-optical text-xs sm:text-sm uppercase tracking-widest text-sky-300/90"
+              className="font-mono-optical text-[10px] sm:text-sm uppercase tracking-widest text-sky-300/90"
             >
               --
             </span>
@@ -119,13 +126,13 @@ export default function DepthHero({
 
           <p
             ref={dateRef}
-            className="mt-0.5 font-display text-sm sm:text-base text-white/88 font-medium"
+            className="mt-0.5 font-display text-xs sm:text-base text-white/88 font-medium"
           >
             --
           </p>
 
           {!zenMode && (
-            <p className="mt-0.5 font-mono-optical text-[11px] text-white/62">
+            <p className="mt-0.5 font-mono-optical text-[10px] sm:text-[11px] text-white/65 max-w-[155px] sm:max-w-none ml-auto">
               {solarPhase}
               {relDelta ? ` · ${relDelta}` : ''}
             </p>

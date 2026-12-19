@@ -102,10 +102,10 @@ function compileShader(gl, type, src) {
   return s;
 }
 
-export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â°', conditionLabel = '' }) {
+export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â°', conditionLabel = '', labOpen = false }) {
   const canvasRef = useRef(null);
-  const stateRef = useRef({ intensity, tempText, conditionLabel });
-  stateRef.current = { intensity, tempText, conditionLabel };
+  const stateRef = useRef({ intensity, tempText, conditionLabel, labOpen });
+  stateRef.current = { intensity, tempText, conditionLabel, labOpen };
 
   const qualityTier = useNowcastStore((s) => s.qualityTier);
   const shouldMount = active && qualityTier > 0;
@@ -186,8 +186,8 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
     let lastFgKey = '';
 
     const drawFgDigits = () => {
-      const { tempText: txt } = stateRef.current;
-      const key = `${width}x${height}:${txt}`;
+      const { tempText: txt, labOpen: isLab } = stateRef.current;
+      const key = `${width}x${height}:${txt}:${isLab}`;
       if (key === lastFgKey) return;
       lastFgKey = key;
 
@@ -196,13 +196,13 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
       fgCanvas.height = Math.max(1, Math.floor(height * scale));
       fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
 
-      // Mirror DepthHero giant temp position cleanly
-      const fontSize = Math.round((width < 768 ? 96 : Math.min(168, width * 0.125)) * scale);
+      // Mirror DepthHero giant temp position pixel-for-pixel
+      const fontSize = Math.round((width < 640 ? 64 : width < 1024 ? 132 : 164) * scale);
       fgCtx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
       fgCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       fgCtx.textBaseline = 'top';
-      const x = (width < 768 ? 24 : 48) * scale;
-      const y = (width < 768 ? 92 : 108) * scale;
+      const x = (width < 640 ? 16 : 48) * scale;
+      const y = (isLab ? (width < 640 ? 104 : 112) : width < 640 ? 58 : 72) * scale;
       fgCtx.fillText(txt, x, y);
 
       gl.bindTexture(gl.TEXTURE_2D, fgTex);
