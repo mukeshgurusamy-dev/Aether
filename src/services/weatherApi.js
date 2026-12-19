@@ -1,0 +1,317 @@
+/**
+ * Keyless Open-Meteo API client: Geocoding autocomplete, Forecast (current + 24h + 7d),
+ * Air Quality (US AQI, PM2.5, UV, Copernicus CAMS aerosol_optical_depth),
+ * with AbortController support and a 5-minute in-memory cache.
+ */
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const weatherCache = new Map();
+
+export const DEFAULT_CITY = {
+  id: 'chennai-in',
+  name: 'Chennai',
+  admin1: 'Tamil Nadu',
+  country: 'India',
+  country_code: 'IN',
+  latitude: 13.0827,
+  longitude: 80.2707,
+  timezone: 'Asia/Kolkata',
+};
+
+export const SUGGESTED_CITIES = [
+  DEFAULT_CITY,
+  {
+    id: 'moscow-ru',
+    name: 'Moscow',
+    admin1: 'Moscow',
+    country: 'Russia',
+    country_code: 'RU',
+    latitude: 55.7558,
+    longitude: 37.6173,
+    timezone: 'Europe/Moscow',
+  },
+  {
+    id: 'tokyo-jp',
+    name: 'Tokyo',
+    admin1: 'Tokyo',
+    country: 'Japan',
+    country_code: 'JP',
+    latitude: 35.6762,
+    longitude: 139.6503,
+    timezone: 'Asia/Tokyo',
+  },
+  {
+    id: 'london-gb',
+    name: 'London',
+    admin1: 'England',
+    country: 'United Kingdom',
+    country_code: 'GB',
+    latitude: 51.5072,
+    longitude: -0.1276,
+    timezone: 'Europe/London',
+  },
+  {
+    id: 'new-york-us',
+    name: 'New York',
+    admin1: 'New York',
+    country: 'United States',
+    country_code: 'US',
+    latitude: 40.7128,
+    longitude: -74.006,
+    timezone: 'America/New_York',
+  },
+  {
+    id: 'reykjavik-is',
+    name: 'Reykjavik',
+    admin1: 'Capital Region',
+    country: 'Iceland',
+    country_code: 'IS',
+    latitude: 64.1466,
+    longitude: -21.9426,
+    timezone: 'Atlantic/Reykjavik',
+  },
+  {
+    id: 'dubai-ae',
+    name: 'Dubai',
+    admin1: 'Dubai',
+    country: 'United Arab Emirates',
+    country_code: 'AE',
+    latitude: 25.2048,
+    longitude: 55.2708,
+    timezone: 'Asia/Dubai',
+  },
+  {
+    id: 'paris-fr',
+    name: 'Paris',
+    admin1: 'Île-de-France',
+    country: 'France',
+    country_code: 'FR',
+    latitude: 48.8566,
+    longitude: 2.3522,
+    timezone: 'Europe/Paris',
+  },
+];
+
+export async function searchCities(query, { signal } = {}) {
+  const q = (query || '').trim();
+  if (q.length < 2) return SUGGESTED_CITIES;
+
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+    q
+  )}&count=8&language=en&format=json`;
+
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error('City search unavailable');
+  const data = await res.json();
+  if (!data.results || !Array.isArray(data.results)) return [];
+
+  return data.results.map((r) => ({
+    id: `${r.id || `${r.latitude.toFixed(3)}-${r.longitude.toFixed(3)}`}`,
+    name: r.name,
+    admin1: r.admin1 || '',
+    country: r.country || '',
+    country_code: r.country_code || '',
+    latitude: r.latitude,
+    longitude: r.longitude,
+    timezone: r.timezone || 'UTC',
+  }));
+}
+
+export async function reverseLookupCity(lat, lng, { signal } = {}) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=10`;
+    const res = await fetch(url, {
+      signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error('Reverse geocode failed');
+    const data = await res.json();
+    const addr = data.address || {};
+    const name = addr.city || addr.town || addr.village || addr.state_district || addr.state || 'Your Location';
+    return {
+      id: `gps-${lat.toFixed(3)}-${lng.toFixed(3)}`,
+      name,
+      admin1: addr.state || '',
+      country: addr.country || '',
+      country_code: (addr.country_code || '').toUpperCase(),
+      latitude: lat,
+      longitude: lng,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    };
+  } catch {
+    return {
+      id: `gps-${lat.toFixed(3)}-${lng.toFixed(3)}`,
+      name: 'Your Location',
+      admin1: '',
+      country: '',
+      country_code: '',
+      latitude: lat,
+      longitude: lng,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    };
+  }
+}
+
+export async function fetchCityWeather(city, { signal, forceRefresh = false } = {}) {
+  const key = `${city.latitude.toFixed(3)},${city.longitude.toFixed(3)}`;
+  const cached = weatherCache.get(key);
+  if (!forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const lat = city.latitude;
+  const lng = city.longitude;
+
+  const forecastParams = new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lng),
+    timezone: 'auto',
+    forecast_days: '7',
+    current: [
+      'temperature_2m',
+      'relative_humidity_2m',
+      'apparent_temperature',
+      'dew_point_2m',
+      'is_day',
+      'precipitation',
+      'weather_code',
+      'cloud_cover',
+      'surface_pressure',
+      'wind_speed_10m',
+      'wind_direction_10m',
+      'wind_gusts_10m',
+      'visibility',
+    ].join(','),
+    hourly: [
+      'temperature_2m',
+      'relative_humidity_2m',
+      'apparent_temperature',
+      'dew_point_2m',
+      'precipitation_probability',
+      'precipitation',
+      'weather_code',
+      'cloud_cover',
+      'visibility',
+      'surface_pressure',
+      'wind_speed_10m',
+      'wind_direction_10m',
+      'wind_gusts_10m',
+      'uv_index',
+      'is_day',
+    ].join(','),
+    daily: [
+      'weather_code',
+      'temperature_2m_max',
+      'temperature_2m_min',
+      'sunrise',
+      'sunset',
+      'uv_index_max',
+      'precipitation_sum',
+      'precipitation_probability_max',
+      'wind_speed_10m_max',
+    ].join(','),
+  });
+
+  const aqiParams = new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lng),
+    timezone: 'auto',
+    current: ['us_aqi', 'pm2_5', 'pm10', 'uv_index', 'aerosol_optical_depth'].join(','),
+    hourly: ['us_aqi', 'pm2_5', 'aerosol_optical_depth'].join(','),
+    forecast_days: '2',
+  });
+
+  const forecastUrl = `https://api.open-meteo.com/v1/forecast?${forecastParams.toString()}`;
+  const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?${aqiParams.toString()}`;
+
+  const [forecastRes, aqiRes] = await Promise.all([
+    fetch(forecastUrl, { signal }),
+    fetch(aqiUrl, { signal }).catch(() => null),
+  ]);
+
+  if (!forecastRes.ok) {
+    throw new Error(`Weather API error (${forecastRes.status})`);
+  }
+
+  const forecast = await forecastRes.json();
+  let aqi = null;
+  if (aqiRes && aqiRes.ok) {
+    try {
+      aqi = await aqiRes.json();
+    } catch {
+      aqi = null;
+    }
+  }
+
+  // Align the next 24 hourly slices starting from the city's current hour
+  const curTimePrefix = (forecast.current?.time || '').slice(0, 13);
+  const hourlyTimes = forecast.hourly?.time || [];
+  let startIdx = hourlyTimes.findIndex((t) => t.slice(0, 13) === curTimePrefix);
+  if (startIdx < 0) startIdx = 0;
+
+  const next24Hours = [];
+  for (let i = startIdx; i < Math.min(startIdx + 24, hourlyTimes.length); i++) {
+    next24Hours.push({
+      index: i - startIdx,
+      time: hourlyTimes[i],
+      temperature_2m: forecast.hourly.temperature_2m?.[i] ?? forecast.current.temperature_2m,
+      apparent_temperature: forecast.hourly.apparent_temperature?.[i] ?? forecast.current.apparent_temperature,
+      relative_humidity_2m: forecast.hourly.relative_humidity_2m?.[i] ?? forecast.current.relative_humidity_2m,
+      dew_point_2m: forecast.hourly.dew_point_2m?.[i] ?? forecast.current.dew_point_2m,
+      precipitation_probability: forecast.hourly.precipitation_probability?.[i] ?? 0,
+      precipitation: forecast.hourly.precipitation?.[i] ?? 0,
+      weather_code: forecast.hourly.weather_code?.[i] ?? forecast.current.weather_code,
+      cloud_cover: forecast.hourly.cloud_cover?.[i] ?? forecast.current.cloud_cover,
+      visibility: forecast.hourly.visibility?.[i] ?? forecast.current.visibility ?? 15000,
+      surface_pressure: forecast.hourly.surface_pressure?.[i] ?? forecast.current.surface_pressure ?? 1013.25,
+      wind_speed_10m: forecast.hourly.wind_speed_10m?.[i] ?? forecast.current.wind_speed_10m,
+      wind_direction_10m: forecast.hourly.wind_direction_10m?.[i] ?? forecast.current.wind_direction_10m,
+      wind_gusts_10m: forecast.hourly.wind_gusts_10m?.[i] ?? forecast.current.wind_gusts_10m,
+      uv_index: forecast.hourly.uv_index?.[i] ?? 0,
+      is_day: forecast.hourly.is_day?.[i] ?? forecast.current.is_day,
+      us_aqi: aqi?.hourly?.us_aqi?.[i] ?? aqi?.current?.us_aqi ?? null,
+      pm2_5: aqi?.hourly?.pm2_5?.[i] ?? aqi?.current?.pm2_5 ?? null,
+      aerosol_optical_depth:
+        aqi?.hourly?.aerosol_optical_depth?.[i] ?? aqi?.current?.aerosol_optical_depth ?? null,
+    });
+  }
+
+  const daily = (forecast.daily?.time || []).map((date, i) => ({
+    date,
+    weather_code: forecast.daily.weather_code?.[i] ?? 0,
+    temp_max: forecast.daily.temperature_2m_max?.[i] ?? 25,
+    temp_min: forecast.daily.temperature_2m_min?.[i] ?? 18,
+    sunrise: forecast.daily.sunrise?.[i] ?? null,
+    sunset: forecast.daily.sunset?.[i] ?? null,
+    uv_max: forecast.daily.uv_index_max?.[i] ?? 0,
+    precipitation_sum: forecast.daily.precipitation_sum?.[i] ?? 0,
+    precipitation_prob_max: forecast.daily.precipitation_probability_max?.[i] ?? 0,
+    wind_max: forecast.daily.wind_speed_10m_max?.[i] ?? 0,
+  }));
+
+  const currentMerged = {
+    ...forecast.current,
+    visibility: forecast.current?.visibility ?? next24Hours[0]?.visibility ?? 15000,
+    uv_index: aqi?.current?.uv_index ?? next24Hours[0]?.uv_index ?? 0,
+    us_aqi: aqi?.current?.us_aqi ?? null,
+    pm2_5: aqi?.current?.pm2_5 ?? null,
+    pm10: aqi?.current?.pm10 ?? null,
+    aerosol_optical_depth: aqi?.current?.aerosol_optical_depth ?? null,
+    precipitation_probability: next24Hours[0]?.precipitation_probability ?? 0,
+  };
+
+  const payload = {
+    city: {
+      ...city,
+      timezone: forecast.timezone || city.timezone || 'UTC',
+      utcOffsetSeconds: forecast.utc_offset_seconds ?? 0,
+    },
+    current: currentMerged,
+    hourly: next24Hours,
+    daily,
+    fetchedAt: Date.now(),
+  };
+
+  weatherCache.set(key, { timestamp: Date.now(), data: payload });
+  return payload;
+}
