@@ -46,7 +46,7 @@ export default function PlayLiveBanner({ activeCity }) {
         <button
           type="button"
           onClick={skipToCta}
-          className="pointer-events-auto text-[10px] font-mono-optical uppercase tracking-widest text-white/55 hover:text-white border-b border-white/25 pb-0.5 cursor-pointer optical-text-shadow"
+          className="pointer-events-auto text-[10px] font-mono-optical uppercase tracking-widest text-white/85 hover:text-white px-3 py-1 rounded-full bg-[#070b14]/45 border border-white/25 cursor-pointer optical-text-shadow"
         >
           Skip Intro →
         </button>
