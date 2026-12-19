@@ -19,9 +19,8 @@ export default function OpticalTelemetryStrip({ current, daily }) {
   const waveOpen = useNowcastStore((s) => s.waveOpen);
   const setWaveOpen = useNowcastStore((s) => s.setWaveOpen);
   const zenMode = useNowcastStore((s) => s.zenMode);
-  const beat = useNowcastStore((s) => s.beat);
 
-  if (zenMode || beat === 'beat5_game' || !current) return null;
+  if (zenMode || !current) return null;
 
   const today = daily?.[0];
   const feels = formatTemp(current.apparent_temperature, unit);

@@ -25,7 +25,6 @@ export default function SpotlightSearch({ onSelectCity }) {
   // Global '/' or Cmd/Ctrl+K hotkey
   useEffect(() => {
     const onKey = (e) => {
-      if (useNowcastStore.getState().beat === 'beat5_game') return;
       if ((e.key === '/' && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA') return;

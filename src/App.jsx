@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import RealWorldMap from './engine/map/RealWorldMap.jsx';
 import SkyBackdropLayer from './engine/atmosphere/SkyBackdropLayer.jsx';
 import WeatherLayer from './engine/atmosphere/WeatherLayer.jsx';
 import WetGlassLayer from './engine/atmosphere/WetGlassLayer.jsx';
 import CharacterStage from './engine/character/CharacterStage.jsx';
-import StreetGameEngine from './engine/character/StreetGameEngine.jsx';
 import TopOpticalBar from './components/TopOpticalBar.jsx';
 import SpotlightSearch from './components/SpotlightSearch.jsx';
 import DepthHero from './components/DepthHero.jsx';
 import CelestialHorizonArc from './components/CelestialHorizonArc.jsx';
 import OpticalTelemetryStrip from './components/OpticalTelemetryStrip.jsx';
 import TopographicWave from './components/TopographicWave.jsx';
-import PlayLiveBanner from './components/PlayLiveBanner.jsx';
-import GameHud from './components/GameHud.jsx';
 import SoundFaderRack from './components/SoundFaderRack.jsx';
 import AtmosphereLabBar from './components/AtmosphereLabBar.jsx';
 import { fetchCityWeather } from './services/weatherApi.js';
 import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.js';
-import { computeSolarState, synthesizeAtmospherePalette } from './engine/map/skyPhysics.js';
+import { computeSolarState, synthesizeAtmospherePalette } from './engine/atmosphere/skyPhysics.js';
 import { buildAtmosphericWhisper, computeEpaAqi2024, stullWetBulb } from './utils/insights.js';
 import { computeAdaptiveScrimOpacity } from './utils/colorAndContrast.js';
 import { formatHourLabel } from './utils/time.js';
@@ -36,7 +32,6 @@ export default function App() {
   const unit = useNowcastStore((s) => s.unit);
   const zenMode = useNowcastStore((s) => s.zenMode);
   const labOpen = useNowcastStore((s) => s.labOpen);
-  const beat = useNowcastStore((s) => s.beat);
 
   const setWeatherLoading = useNowcastStore((s) => s.setWeatherLoading);
   const setWeatherData = useNowcastStore((s) => s.setWeatherData);
@@ -45,14 +40,6 @@ export default function App() {
   const setZenMode = useNowcastStore((s) => s.setZenMode);
 
   const [scrimOpacity, setScrimOpacity] = useState(0.26);
-  const [mapPrewarmed, setMapPrewarmed] = useState(false);
-
-  // Pre-warm MapLibre silently behind SkyBackdropLayer 1.2s after initial render
-  // so Beat 1 stays 100% instant & pure sky, yet clicking PLAY LIVE has 0ms map load!
-  useEffect(() => {
-    const id = setTimeout(() => setMapPrewarmed(true), 1200);
-    return () => clearTimeout(id);
-  }, []);
 
   // Start unified single-rAF FrameScheduler + hook audio/lightning events
   useEffect(() => {
@@ -79,7 +66,6 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (useNowcastStore.getState().spotlightOpen) return;
-      if (useNowcastStore.getState().beat === 'beat5_game') return;
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key.toLowerCase() === 'z' && !e.metaKey && !e.ctrlKey) {
@@ -179,11 +165,17 @@ export default function App() {
     });
   }, [solar, effectiveCurrent, profile]);
 
-  // Update Audio weather profile & full APCA 0.0.98G-4g adaptive HUD scrim
+  // Update Audio weather profile, runtime sky telemetry & APCA 0.0.98G-4g adaptive HUD scrim
   useEffect(() => {
     soundscape.setWeatherProfile(profile);
     setScrimOpacity(computeAdaptiveScrimOpacity(palette.skyTop));
-  }, [profile, palette.skyTop]);
+    runtime.solarAltDeg = solar.altitudeDeg;
+    runtime.solarAzDeg = solar.azimuthDeg;
+    runtime.skyHex = palette.skyTop;
+    runtime.horizonHex = palette.horizon;
+    runtime.fogHex = palette.fog;
+    runtime.skyBrightness = palette.brightness;
+  }, [profile, palette, solar.altitudeDeg, solar.azimuthDeg]);
 
   // Plain-English atmospheric whisper
   const whisper = useMemo(() => {
@@ -215,25 +207,13 @@ export default function App() {
         if (zenMode) setZenMode(false);
       }}
     >
-      {/* Plane 1A: Pure Living Atmospheric Sky & Horizon (Beats 1 - 4) */}
+      {/* Plane 1: Pure Living Atmospheric Sky & Horizon */}
       <SkyBackdropLayer
         palette={palette}
         solar={solar}
         profile={profile}
-        visible={beat !== 'beat5_game'}
+        visible={true}
       />
-
-      {/* Plane 1B: Real-World 3D City Map (Pre-warmed invisibly behind sky; revealed ONLY on PLAY LIVE) */}
-      {(mapPrewarmed || beat === 'beat5_game') && (
-        <RealWorldMap
-          effectiveCurrent={effectiveCurrent}
-          profile={profile}
-          activeCity={activeCity}
-          isScrubbing={isScrubbing}
-          effectiveDate={effectiveDate}
-          overrides={overrides}
-        />
-      )}
 
       {/* Top/Bottom soft RGBA APCA legibility scrims (ZERO backdrop-filter: blur!) */}
       <div
@@ -246,15 +226,8 @@ export default function App() {
         }}
       />
 
-      {/* Plane 2: 2.5D WebGL2 Chroma-Key Teen Character (12 Flow Clips) */}
+      {/* Plane 2: 2.5D WebGL2 Chroma-Key Teen Character (11 Flow Clips) */}
       <CharacterStage profile={profile} ambientTint={palette.ambientTint} />
-
-      {/* Beat 5: Real-World 3D Street Gameplay Physics & Collectibles */}
-      <StreetGameEngine
-        profile={profile}
-        activeCity={activeCity}
-        current={effectiveCurrent}
-      />
 
       {/* Plane 3: 60 FPS Hardware-Accelerated 2D Canvas Weather */}
       <WeatherLayer
@@ -286,8 +259,6 @@ export default function App() {
         todayDateIso={weatherData?.daily?.[0]?.date || null}
       />
 
-      <PlayLiveBanner activeCity={activeCity} />
-
       <CelestialHorizonArc
         hourly={weatherData?.hourly || []}
         solar={solar}
@@ -305,12 +276,6 @@ export default function App() {
       <AtmosphereLabBar />
       <SpotlightSearch onSelectCity={loadCity} />
 
-      <GameHud
-        activeCity={activeCity}
-        effectiveCurrent={effectiveCurrent}
-        profile={profile}
-      />
-
       {/* Subtle non-blocking status/error notice */}
       {isLoading && !weatherData && (
         <div className="fixed bottom-20 left-6 z-50 font-mono-optical text-xs text-white/75 optical-text-shadow">
@@ -322,7 +287,7 @@ export default function App() {
           {error}
         </div>
       )}
-      {zenMode && beat !== 'beat5_game' && (
+      {zenMode && (
         <div className="fixed bottom-4 inset-x-0 z-50 text-center font-mono-optical text-[10px] uppercase tracking-widest text-white/45 pointer-events-none">
           Zen Mode · Tap anywhere or press Z to return
         </div>

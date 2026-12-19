@@ -63,8 +63,6 @@ export default function DepthHero({
     return () => clearInterval(id);
   }, [activeCity?.timezone, isPreviewMode, previewTimeIso, todayDateIso, beat]);
 
-  if (beat === 'beat5_game') return null;
-
   const solarPhase = getSolarPhase(solar?.altitudeDeg ?? 35, solar?.isMorning ?? true);
   const relDelta = getRelativeTimeDelta(new Date(), activeCity?.timezone);
 

@@ -20,7 +20,6 @@ export default function TopOpticalBar({ onSelectCity }) {
   const mixerOpen = useNowcastStore((s) => s.mixerOpen);
   const labOpen = useNowcastStore((s) => s.labOpen);
   const zenMode = useNowcastStore((s) => s.zenMode);
-  const beat = useNowcastStore((s) => s.beat);
 
   const toggleUnit = useNowcastStore((s) => s.toggleUnit);
   const setSpotlightOpen = useNowcastStore((s) => s.setSpotlightOpen);
@@ -66,7 +65,7 @@ export default function TopOpticalBar({ onSelectCity }) {
     };
   }, [pinnedCities]);
 
-  if (zenMode || beat === 'beat5_game') return null;
+  if (zenMode) return null;
 
   const handleEqualizerClick = () => {
     if (!audioEnabled) {

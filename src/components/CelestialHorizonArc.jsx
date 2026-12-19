@@ -16,7 +16,6 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
   const restoreLive = useNowcastStore((s) => s.restoreLive);
   const unit = useNowcastStore((s) => s.unit);
   const zenMode = useNowcastStore((s) => s.zenMode);
-  const beat = useNowcastStore((s) => s.beat);
 
   const trackRef = useRef(null);
   const draggingRef = useRef(false);
@@ -37,7 +36,7 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
     [hourly.length, setScrubHour]
   );
 
-  if (zenMode || beat === 'beat5_game' || hourly.length === 0) return null;
+  if (zenMode || hourly.length === 0) return null;
 
   // Parabolic arc height for orb along the horizon
   const arcY = Math.sin(progress * Math.PI) * 18;
