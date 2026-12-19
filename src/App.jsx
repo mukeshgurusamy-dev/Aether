@@ -220,9 +220,9 @@ export default function App() {
       <div
         className="fixed inset-0 z-5 pointer-events-none transition-opacity duration-500"
         style={{
-          background: `linear-gradient(180deg, rgba(7,11,20,${scrimOpacity}) 0%, rgba(7,11,20,0) 42%, rgba(7,11,20,0) 70%, rgba(7,11,20,${Math.min(
-            0.62,
-            scrimOpacity + 0.16
+          background: `linear-gradient(180deg, rgba(7,11,20,${Math.max(0.42, scrimOpacity)}) 0%, rgba(7,11,20,0.08) 44%, rgba(7,11,20,0.12) 68%, rgba(7,11,20,${Math.max(
+            0.66,
+            scrimOpacity + 0.24
           )}) 100%)`,
         }}
       />
@@ -264,6 +264,7 @@ export default function App() {
         solar={solar}
         isPreviewMode={isScrubbing || activePresetId !== 'live'}
         previewTimeIso={isScrubbing ? weatherData?.hourly?.[scrubHourIndex]?.time : null}
+        todayDateIso={weatherData?.daily?.[0]?.date || null}
       />
 
       <PlayLiveBanner activeCity={activeCity} />
@@ -272,6 +273,7 @@ export default function App() {
         hourly={weatherData?.hourly || []}
         solar={solar}
         isScrubbing={isScrubbing}
+        activeCity={activeCity}
       />
 
       <OpticalTelemetryStrip

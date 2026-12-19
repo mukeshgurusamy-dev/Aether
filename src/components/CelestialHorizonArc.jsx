@@ -10,7 +10,7 @@ import { useNowcastStore } from '../store/useNowcastStore.js';
  * across MapLibre 3D solar lighting, sky radiance, weather particles, character scene & audio.
  */
 
-export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing }) {
+export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, activeCity }) {
   const scrubHourIndex = useNowcastStore((s) => s.scrubHourIndex);
   const setScrubHour = useNowcastStore((s) => s.setScrubHour);
   const restoreLive = useNowcastStore((s) => s.restoreLive);
@@ -44,22 +44,27 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing })
   const activeHour = hourly[activeIdx];
   const isNightOrb = (activeHour?.is_day ?? 1) === 0;
 
+  const cityTz = activeCity?.timezone || 'UTC';
+  const formatSunTime = (d) => {
+    try {
+      return d.toLocaleTimeString('en-US', { timeZone: cityTz, hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+  };
+
   return (
     <div className="fixed bottom-[64px] sm:bottom-[68px] inset-x-0 z-35 px-4 sm:px-10 pointer-events-auto">
       <div className="max-w-[920px] mx-auto">
         {/* Scrubbing readout + Return to Live pill */}
-        <div className="flex items-center justify-between text-[11px] font-mono-optical text-white/75 mb-1 optical-text-shadow">
-          <span>
-            {solar?.sunrise
-              ? `☀ ${solar.sunrise.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : '24H TIMELINE'}
-          </span>
+        <div className="flex items-center justify-between text-[11px] font-mono-optical text-white/85 mb-1 optical-text-shadow">
+          <span>{solar?.sunrise ? `☀ ${formatSunTime(solar.sunrise)}` : '24H TIMELINE'}</span>
 
           {isScrubbing ? (
             <button
               type="button"
               onClick={restoreLive}
-              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-amber-300/65 text-amber-200 hover:bg-amber-300/15 cursor-pointer transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#070b14]/65 border border-amber-300/65 text-amber-200 hover:bg-amber-300/20 cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               <span>
@@ -67,16 +72,12 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing })
               </span>
             </button>
           ) : (
-            <span className="text-white/55 tracking-wider uppercase text-[10px]">
+            <span className="text-white/75 tracking-wider uppercase text-[10px]">
               Drag orb to preview 24h sky
             </span>
           )}
 
-          <span>
-            {solar?.sunset
-              ? `${solar.sunset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ☾`
-              : '+24H'}
-          </span>
+          <span>{solar?.sunset ? `${formatSunTime(solar.sunset)} ☾` : '+24H'}</span>
         </div>
 
         {/* Interactive SVG Celestial Curve */}

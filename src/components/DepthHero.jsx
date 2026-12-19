@@ -18,6 +18,7 @@ export default function DepthHero({
   solar,
   isPreviewMode,
   previewTimeIso,
+  todayDateIso,
 }) {
   const unit = useNowcastStore((s) => s.unit);
   const beat = useNowcastStore((s) => s.beat);
@@ -45,7 +46,11 @@ export default function DepthHero({
         if (hmsRef.current) hmsRef.current.textContent = hm || '--:--';
         if (ampmRef.current) ampmRef.current.textContent = ampm || '';
         const datePart = previewTimeIso.slice(0, 10);
-        if (dateRef.current) dateRef.current.textContent = datePart ? formatShortDay(datePart, 0) : 'Forecast';
+        if (dateRef.current) {
+          if (!datePart) dateRef.current.textContent = 'Forecast';
+          else if (todayDateIso && datePart === todayDateIso) dateRef.current.textContent = 'Today';
+          else dateRef.current.textContent = formatShortDay(datePart, 1);
+        }
         return;
       }
       const formatted = formatCityClock(new Date(), tz);
@@ -56,7 +61,7 @@ export default function DepthHero({
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [activeCity?.timezone, isPreviewMode, previewTimeIso, beat]);
+  }, [activeCity?.timezone, isPreviewMode, previewTimeIso, todayDateIso, beat]);
 
   if (beat === 'beat5_game') return null;
 
@@ -132,7 +137,7 @@ export default function DepthHero({
           </p>
 
           {!zenMode && (
-            <p className="mt-0.5 font-mono-optical text-[10px] sm:text-[11px] text-white/65 max-w-[155px] sm:max-w-none ml-auto">
+            <p className="mt-0.5 font-mono-optical text-[10px] sm:text-[11px] text-white/80 whitespace-nowrap">
               {solarPhase}
               {relDelta ? ` · ${relDelta}` : ''}
             </p>
