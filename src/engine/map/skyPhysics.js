@@ -38,6 +38,7 @@ export function computeSolarState(date, lat, lng, overrides = {}) {
 
 export function synthesizeAtmospherePalette({ solar, current, profile, visibilityMeters = 15000 }) {
   const alt = solar.altitudeDeg;
+  const azimuthDeg = solar.azimuthDeg ?? 180;
   const cloud = Math.max(0, Math.min(1, (current?.cloud_cover ?? 20) / 100));
   const tl2 = ineichenLinkeTurbidity({
     aod550: current?.aerosol_optical_depth,
