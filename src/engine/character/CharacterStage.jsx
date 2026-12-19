@@ -16,6 +16,7 @@ import { runtime, useNowcastStore } from '../../store/useNowcastStore.js';
 
 export default function CharacterStage({ profile, ambientTint }) {
   const beat = useNowcastStore((s) => s.beat);
+  const mapIdleReady = useNowcastStore((s) => s.mapIdleReady);
   const introSequenceId = useNowcastStore((s) => s.introSequenceId);
   const zenMode = useNowcastStore((s) => s.zenMode);
   const setBeat = useNowcastStore((s) => s.setBeat);
@@ -229,7 +230,7 @@ export default function CharacterStage({ profile, ambientTint }) {
           />
         )}
         <ChromaKeyVideo
-          src={activeSrc}
+          src={beat === 'beat1_intro' && !mapIdleReady ? null : activeSrc}
           preloadSrc={preloadSrc}
           flipX={beat === 'beat5_game' ? flipX : false}
           loop={loop}

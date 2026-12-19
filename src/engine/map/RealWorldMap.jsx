@@ -121,6 +121,16 @@ export default function RealWorldMap({ effectiveCurrent, profile, activeCity, is
       const h = el.clientHeight || window.innerHeight;
       map.setPadding({ top: Math.round(h * 0.1), bottom: 0, left: 0, right: 0 });
       runtime.isMapReady = true;
+
+      // Gate Beat 1 glass shatter on map.once('idle') with 1.5s timeout cap
+      let fired = false;
+      const markReady = () => {
+        if (fired) return;
+        fired = true;
+        useNowcastStore.getState().setMapIdleReady(true);
+      };
+      map.once('idle', markReady);
+      setTimeout(markReady, 1500);
     });
 
     const unsubGov = hardwareGovernor.subscribe((govProfile) => {

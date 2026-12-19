@@ -101,6 +101,7 @@ export const useNowcastStore = create((set, get) => ({
   // 5-Beat App-to-Game Flow
   // 'beat1_intro' | 'beat2_run' | 'beat3_wave' | 'beat4_cta' | 'beat5_game'
   beat: 'beat1_intro',
+  mapIdleReady: false,
   introSequenceId: 0,
   hasPlayedFullIntro: false,
 
@@ -137,6 +138,7 @@ export const useNowcastStore = create((set, get) => ({
       beat: s.beat === 'beat5_game' ? 'beat1_intro' : 'beat1_intro',
     })),
 
+  setMapIdleReady: (mapIdleReady) => set({ mapIdleReady }),
   setBeat: (beat) => set({ beat }),
   replayIntro: () =>
     set((s) => ({
