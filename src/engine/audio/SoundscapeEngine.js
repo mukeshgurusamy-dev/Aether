@@ -406,6 +406,116 @@ class SoundscapeEngine {
     });
   }
 
+  playSkidStop() {
+    if (!this.ctx || !this.isEnabled || this.ctx.state !== 'running' || !this.whiteBuffer) return;
+    const now = this.ctx.currentTime;
+
+    // Swept bandpass noise skid
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.whiteBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1850, now);
+    bp.frequency.exponentialRampToValueAtTime(420, now + 0.19);
+    bp.Q.value = 3.2;
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.windowFilter);
+    src.start(now);
+    src.stop(now + 0.23);
+
+    // Heel stop thud
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(115, now + 0.06);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+    const tg = this.ctx.createGain();
+    tg.gain.setValueAtTime(0.09, now + 0.06);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(tg);
+    tg.connect(this.windowFilter);
+    osc.start(now + 0.06);
+    osc.stop(now + 0.19);
+  }
+
+  playSceneFoley(category = 'clear') {
+    if (!this.ctx || !this.isEnabled || this.ctx.state !== 'running' || !this.whiteBuffer) return;
+    const now = this.ctx.currentTime;
+
+    if (category === 'rain' || category === 'sunshower' || category === 'storm') {
+      // Umbrella fwip open
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.whiteBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(220, now);
+      bp.frequency.exponentialRampToValueAtTime(780, now + 0.16);
+      bp.Q.value = 2.0;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.13, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.windowFilter);
+      src.start(now);
+      src.stop(now + 0.24);
+    }
+
+    if (category === 'lantern' || category === 'aurora') {
+      // Warm night chime + cricket pulse
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(category === 'aurora' ? 660 : 520, now);
+      osc.frequency.exponentialRampToValueAtTime(category === 'aurora' ? 880 : 640, now + 0.28);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc.connect(g);
+      g.connect(this.windowFilter);
+      osc.start(now);
+      osc.stop(now + 0.45);
+      return;
+    }
+
+    // 4 randomized footsteps (wet puddle splash, snow crunch, or crisp pavement)
+    for (let step = 0; step < 4; step++) {
+      const t0 = now + 0.25 + step * 0.42;
+      const jitter = (Math.random() - 0.5) * 220;
+
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(110 + (Math.random() - 0.5) * 20, t0);
+      osc.frequency.exponentialRampToValueAtTime(42, t0 + 0.06);
+      const og = this.ctx.createGain();
+      og.gain.setValueAtTime(0.075, t0);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
+      osc.connect(og);
+      og.connect(this.windowFilter);
+      osc.start(t0);
+      osc.stop(t0 + 0.09);
+
+      const nSrc = this.ctx.createBufferSource();
+      nSrc.buffer = this.whiteBuffer;
+      const nf = this.ctx.createBiquadFilter();
+      nf.type = 'bandpass';
+      nf.frequency.value = (category === 'snow' ? 1650 : category === 'rain' ? 2400 : 950) + jitter;
+      nf.Q.value = category === 'snow' ? 2.8 : 1.6;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(category === 'snow' ? 0.08 : 0.055, t0);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + (category === 'snow' ? 0.11 : 0.07));
+      nSrc.connect(nf);
+      nf.connect(ng);
+      ng.connect(this.windowFilter);
+      nSrc.start(t0);
+      nSrc.stop(t0 + 0.12);
+    }
+  }
+
   playCollectChime(streak = 1) {
     if (!this.ctx || !this.isEnabled || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;

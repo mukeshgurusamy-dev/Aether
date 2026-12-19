@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import SkyBackdropLayer from './engine/atmosphere/SkyBackdropLayer.jsx';
 import WeatherLayer from './engine/atmosphere/WeatherLayer.jsx';
 import WetGlassLayer from './engine/atmosphere/WetGlassLayer.jsx';
+import FrostGlassLayer from './engine/atmosphere/FrostGlassLayer.jsx';
 import CharacterStage from './engine/character/CharacterStage.jsx';
 import TopOpticalBar from './components/TopOpticalBar.jsx';
 import SpotlightSearch from './components/SpotlightSearch.jsx';
@@ -51,6 +52,32 @@ export default function App() {
     runtime.onGlassShatter = () => {
       soundscape.playGlassShatter();
     };
+    runtime.onSkidStop = () => {
+      soundscape.playSkidStop();
+    };
+    runtime.onSceneFoley = (category) => {
+      soundscape.playSceneFoley(category);
+    };
+
+    // First-gesture Web Audio unlock so scene SFX & ambient soundscapes work automatically
+    const unlockAudio = () => {
+      const state = useNowcastStore.getState();
+      if (!state.soundEnabled) {
+        state.setSoundEnabled(true);
+        soundscape.setEnabled(true);
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
+
+    // Pointer tracking for interactive glass wipe & solar lens bokeh parallax
+    const onPointerMove = (e) => {
+      runtime.pointerX = e.clientX;
+      runtime.pointerY = e.clientY;
+      runtime.pointerActive = true;
+      runtime.pointerMovedAt = performance.now();
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const unsubAudioTick = frameScheduler.register('ui', (dt) => {
       soundscape.tick(dt);
@@ -58,6 +85,9 @@ export default function App() {
 
     return () => {
       unsubAudioTick();
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('pointermove', onPointerMove);
       frameScheduler.stop();
     };
   }, []);
@@ -199,6 +229,11 @@ export default function App() {
   }, [effectiveCurrent, profile, isScrubbing, weatherData]);
 
   const tempStr = formatTemp(effectiveCurrent?.temperature_2m, unit, false);
+  const previewTimeLabel =
+    isScrubbing && weatherData?.hourly?.[scrubHourIndex]?.time
+      ? formatHourLabel(weatherData.hourly[scrubHourIndex].time)
+      : null;
+  const isFreezing = profile.isSnow || (effectiveCurrent?.temperature_2m ?? 20) <= 2;
 
   return (
     <main
@@ -212,6 +247,8 @@ export default function App() {
         palette={palette}
         solar={solar}
         profile={profile}
+        activeCity={activeCity}
+        current={effectiveCurrent}
         visible={true}
       />
 
@@ -219,15 +256,20 @@ export default function App() {
       <div
         className="fixed inset-0 z-5 pointer-events-none transition-opacity duration-500"
         style={{
-          background: `linear-gradient(180deg, rgba(7,11,20,${Math.max(0.42, scrimOpacity)}) 0%, rgba(7,11,20,0.08) 44%, rgba(7,11,20,0.12) 68%, rgba(7,11,20,${Math.max(
-            0.66,
-            scrimOpacity + 0.24
+          background: `linear-gradient(180deg, rgba(7,11,20,${Math.max(0.28, scrimOpacity * 0.78)}) 0%, rgba(7,11,20,0.04) 44%, rgba(7,11,20,0.10) 68%, rgba(7,11,20,${Math.max(
+            0.62,
+            scrimOpacity + 0.22
           )}) 100%)`,
         }}
       />
 
       {/* Plane 2: 2.5D WebGL2 Chroma-Key Teen Character (11 Flow Clips) */}
-      <CharacterStage profile={profile} ambientTint={palette.ambientTint} />
+      <CharacterStage
+        profile={profile}
+        ambientTint={palette.ambientTint}
+        isScrubbing={isScrubbing}
+        previewTimeLabel={previewTimeLabel}
+      />
 
       {/* Plane 3: 60 FPS Hardware-Accelerated 2D Canvas Weather */}
       <WeatherLayer
@@ -236,7 +278,7 @@ export default function App() {
         activeCity={activeCity}
       />
 
-      {/* Plane 4: Instanced Dual-Mode Wet-Glass Refraction (Rain/Storm only, unmounts when dry!) */}
+      {/* Plane 4: Instanced Dual-Mode Wet-Glass Refraction + Corner Frost Vignette */}
       <WetGlassLayer
         active={profile.isWet && !zenMode}
         intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
@@ -244,6 +286,7 @@ export default function App() {
         conditionLabel={profile.label}
         labOpen={labOpen}
       />
+      <FrostGlassLayer active={isFreezing && !profile.isWet && !zenMode} intensity={0.72} />
 
       {/* Plane 5: Zero-Card "Living Horizon" Optical HUD */}
       <TopOpticalBar onSelectCity={loadCity} />
