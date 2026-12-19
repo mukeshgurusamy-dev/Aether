@@ -22,21 +22,24 @@ import { runtime, useNowcastStore } from '../../store/useNowcastStore.js';
  * - Throttled (3 Hz) Live Real Street Name HUD + GPS-anchored collectibles
  */
 
-const METERS_PER_DEG_LAT = 111320;
-
 function metersToLngLat(originLng, originLat, eastM, northM) {
-  const cosLat = Math.max(0.15, Math.cos((originLat * Math.PI) / 180));
-  return [
-    originLng + eastM / (METERS_PER_DEG_LAT * cosLat),
-    originLat + northM / METERS_PER_DEG_LAT,
-  ];
+  const originMerc = maplibregl.MercatorCoordinate.fromLngLat([originLng, originLat]);
+  const scale = originMerc.meterInMercatorCoordinateUnits();
+  const pt = new maplibregl.MercatorCoordinate(
+    originMerc.x + eastM * scale,
+    originMerc.y - northM * scale,
+    0
+  ).toLngLat();
+  return [pt.lng, pt.lat];
 }
 
 function lngLatToMeters(originLng, originLat, lng, lat) {
-  const cosLat = Math.max(0.15, Math.cos((originLat * Math.PI) / 180));
+  const originMerc = maplibregl.MercatorCoordinate.fromLngLat([originLng, originLat]);
+  const targetMerc = maplibregl.MercatorCoordinate.fromLngLat([lng, lat]);
+  const scale = originMerc.meterInMercatorCoordinateUnits();
   return [
-    (lng - originLng) * METERS_PER_DEG_LAT * cosLat,
-    (lat - originLat) * METERS_PER_DEG_LAT,
+    (targetMerc.x - originMerc.x) / scale,
+    (originMerc.y - targetMerc.y) / scale,
   ];
 }
 

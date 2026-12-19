@@ -296,7 +296,28 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
         }
 
         if (dropY[i] > height + 24) resetDrop(i, false);
+      }
 
+      // Volume-conserving droplet coalescence: R_new = (R1^3 + R2^3)^(1/3)
+      for (let i = 0; i < targetDrops; i++) {
+        for (let j = i + 1; j < targetDrops; j++) {
+          const dx = dropX[i] - dropX[j];
+          const dy = dropY[i] - dropY[j];
+          const sumR = dropR[i] + dropR[j];
+          if (dx * dx + dy * dy < sumR * sumR * 0.72) {
+            const keeper = dropR[i] >= dropR[j] ? i : j;
+            const absorbed = keeper === i ? j : i;
+            const r1 = dropR[keeper];
+            const r2 = dropR[absorbed];
+            dropR[keeper] = Math.min(11.5, Math.cbrt(r1 * r1 * r1 + r2 * r2 * r2));
+            dropMass[keeper] = Math.min(1.4, dropMass[keeper] + dropMass[absorbed] + 0.25);
+            dropVy[keeper] = Math.max(dropVy[keeper], dropVy[absorbed]);
+            resetDrop(absorbed, false);
+          }
+        }
+      }
+
+      for (let i = 0; i < targetDrops; i++) {
         const stretch = 1 + Math.min(0.45, dropVy[i] / 210);
         const o = count * 5;
         instanceData[o] = dropX[i];

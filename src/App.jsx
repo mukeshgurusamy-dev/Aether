@@ -18,6 +18,7 @@ import { fetchCityWeather } from './services/weatherApi.js';
 import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.js';
 import { computeSolarState, synthesizeAtmospherePalette } from './engine/map/skyPhysics.js';
 import { buildAtmosphericWhisper, computeEpaAqi2024, stullWetBulb } from './utils/insights.js';
+import { computeAdaptiveScrimOpacity } from './utils/colorAndContrast.js';
 import { formatHourLabel } from './utils/time.js';
 import { formatTemp } from './utils/units.js';
 import { frameScheduler } from './engine/core/FrameScheduler.js';
@@ -168,12 +169,11 @@ export default function App() {
     });
   }, [solar, effectiveCurrent, profile]);
 
-  // Update Audio weather profile & adaptive APCA HUD scrim (throttled on state change only)
+  // Update Audio weather profile & full APCA 0.0.98G-4g adaptive HUD scrim
   useEffect(() => {
     soundscape.setWeatherProfile(profile);
-    const bright = palette.brightness;
-    setScrimOpacity(bright > 0.65 ? 0.36 : bright > 0.4 ? 0.28 : 0.22);
-  }, [profile, palette.brightness]);
+    setScrimOpacity(computeAdaptiveScrimOpacity(palette.skyTop));
+  }, [profile, palette.skyTop]);
 
   // Plain-English atmospheric whisper
   const whisper = useMemo(() => {
