@@ -14,6 +14,7 @@ export function computeSolarState(date, lat, lng, overrides = {}) {
   const pos = SunCalc.getPosition(date, lat, lng);
   const times = SunCalc.getTimes(date, lat, lng);
   const moon = SunCalc.getMoonIllumination(date);
+  const moonPos = SunCalc.getMoonPosition(date, lat, lng);
 
   const altitudeDeg = overrides.solarAltOverride ?? pos.altitude;
   const azimuthDeg = overrides.solarAzOverride ?? pos.azimuth;
@@ -33,7 +34,40 @@ export function computeSolarState(date, lat, lng, overrides = {}) {
     alwaysUp: Boolean(times.alwaysUp),
     alwaysDown: Boolean(times.alwaysDown),
     moon,
+    moonPos,
   };
+}
+
+/**
+ * Classifies a city into a Living Horizon silhouette biome ('coastal' | 'alpine' | 'desert' | 'urban')
+ * using Open-Meteo elevation, latitude, and known coastal/arid city geography.
+ */
+export function detectCityBiome(city = {}, current = null) {
+  const name = (city?.name || '').toLowerCase();
+  const elev = city?.elevation ?? 25;
+  const lat = Math.abs(city?.latitude ?? 20);
+  const humidity = current?.relative_humidity_2m ?? 55;
+
+  if (
+    elev >= 750 ||
+    /zurich|denver|kathmandu|innsbruck|reykjavik|chamonix|banff|queenstown|shimla|leh|cusco|aspen/.test(name)
+  ) {
+    return 'alpine';
+  }
+  if (
+    /dubai|cairo|riyadh|doha|phoenix|las vegas|marrakech|abu dhabi|muscat|jaipur|tucson/.test(name) ||
+    (lat >= 15 && lat <= 35 && humidity <= 28 && elev < 750)
+  ) {
+    return 'desert';
+  }
+  if (
+    /chennai|mumbai|kochi|goa|sydney|miami|san francisco|lisbon|barcelona|rio|singapore|hong kong|honolulu|cape town|oslo|vancouver|seattle|athens|venice/.test(
+      name
+    )
+  ) {
+    return 'coastal';
+  }
+  return 'urban';
 }
 
 export function synthesizeAtmospherePalette({ solar, current, profile, visibilityMeters = 15000 }) {
@@ -233,6 +267,7 @@ export function synthesizeAtmospherePalette({ solar, current, profile, visibilit
     lightIntensity,
     brightness,
     ambientTint,
+    isGoldenHour: alt >= -3 && alt <= 12,
     mapSky,
     mapLight,
   };
