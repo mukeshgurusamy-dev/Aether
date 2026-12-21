@@ -132,15 +132,17 @@ export default function OpticalTelemetryStrip({ current, daily }) {
           </div>
         </div>
 
-        {/* 7-Day Topographic Wave Toggle */}
+        {/* 7-Day Forecast Toggle */}
         <button
           type="button"
           onClick={() => setWaveOpen(!waveOpen)}
-          className={`flex items-center gap-1 font-mono-optical text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
+          className={`flex items-center gap-1 font-mono-optical text-[11px] sm:text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
             waveOpen ? 'text-sky-300' : 'text-white/80 hover:text-white'
           }`}
+          title="Open 7-Day Weather Forecast"
         >
-          <span>7D WAVE</span>
+          <span className="sm:hidden">7D FORECAST</span>
+          <span className="hidden sm:inline">7-DAY FORECAST</span>
           <ChevronUp className={`w-3.5 h-3.5 transition-transform ${waveOpen ? 'rotate-180' : ''}`} />
         </button>
       </div>

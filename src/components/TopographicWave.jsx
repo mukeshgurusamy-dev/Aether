@@ -80,13 +80,24 @@ export default function TopographicWave({ daily = [] }) {
     >
       <div className="max-w-[min(94vw,1440px)] mx-auto">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-            <span className="font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.2em] text-white/85">
-              7-Day Topographic Outlook
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5 min-w-0">
+            <span className="font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.18em] text-white/90 font-medium">
+              7-Day Weather Outlook
             </span>
-            <span className="hidden sm:inline font-mono-optical text-[11px] text-white/50">
-              Monotone Spline · Rain Probability Filaments
-            </span>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-optical text-white/70">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-0.5 rounded-full bg-amber-300" />
+                <span>High Temp</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 border-t border-dashed border-sky-200/70" />
+                <span>Low Temp</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-1 h-2.5 rounded-full bg-sky-400" />
+                <span>Rain Chance</span>
+              </span>
+            </div>
           </div>
           <button
             type="button"
@@ -168,6 +179,20 @@ export default function TopographicWave({ daily = [] }) {
             </g>
           ))}
         </svg>
+
+        {/* Clear daily condition & rain chance row */}
+        <div className="mt-2 grid grid-cols-7 gap-1 text-center border-t border-white/10 pt-2">
+          {chart.pts.map((p) => (
+            <div key={p.label} className="min-w-0 px-0.5">
+              <p className="text-[10px] sm:text-[11px] text-white/80 truncate" title={getWmoLabel(p.code)}>
+                {getWmoLabel(p.code)}
+              </p>
+              <p className="text-[9px] sm:text-[10px] font-mono-optical text-sky-300/85">
+                {p.prob > 5 ? `${p.prob}% rain` : 'Dry'}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
