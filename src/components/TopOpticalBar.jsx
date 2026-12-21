@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Compass, FlaskConical, Search, Sparkles } from 'lucide-react';
+import NowcastLogo from './NowcastLogo.jsx';
 import { useNowcastStore, runtime } from '../store/useNowcastStore.js';
 import { formatCoord, formatMiniClock } from '../utils/time.js';
 import { soundscape } from '../engine/audio/SoundscapeEngine.js';
@@ -80,25 +81,29 @@ export default function TopOpticalBar({ onSelectCity }) {
   return (
     <header className="fixed top-0 inset-x-0 z-40 px-4 sm:px-8 pt-4 pb-2 pointer-events-auto">
       <div className="flex items-center justify-between gap-3 border-b border-white/18 pb-2.5 optical-text-shadow">
-        {/* Left: City & Coordinates Spotlight Trigger */}
-        <button
-          type="button"
-          onClick={() => setSpotlightOpen(true)}
-          className="group flex items-center gap-2.5 text-left hover:opacity-100 opacity-95 transition-opacity cursor-pointer"
-          title="Search any city (press /)"
-        >
-          <Search className="w-4 h-4 text-sky-300/90 group-hover:scale-110 transition-transform" />
-          <span className="font-display text-sm sm:text-base font-semibold tracking-wide uppercase">
-            {activeCity.name}
-            {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
-          </span>
-          <span className="hidden md:inline font-mono-optical text-[11px] text-white/60 tracking-wider">
-            {formatCoord(activeCity.latitude, activeCity.longitude)}
-          </span>
-          <span className="hidden lg:inline text-[10px] text-white/45 border border-white/20 rounded px-1.5 py-0.2 font-mono-optical">
-            /
-          </span>
-        </button>
+        {/* Left: Nowcast Brand Mark + City & Coordinates Spotlight Trigger */}
+        <div className="flex items-center gap-3 min-w-0">
+          <NowcastLogo size={26} showWordmark={true} />
+          <span className="hidden md:inline-block w-px h-4 bg-white/18" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => setSpotlightOpen(true)}
+            className="group flex items-center gap-2 text-left hover:opacity-100 opacity-95 transition-opacity cursor-pointer"
+            title="Search any city (press /)"
+          >
+            <Search className="w-4 h-4 text-sky-300/90 group-hover:scale-110 transition-transform" />
+            <span className="font-display text-sm sm:text-base font-semibold tracking-wide uppercase">
+              {activeCity.name}
+              {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
+            </span>
+            <span className="hidden md:inline font-mono-optical text-[11px] text-white/60 tracking-wider">
+              {formatCoord(activeCity.latitude, activeCity.longitude)}
+            </span>
+            <span className="hidden lg:inline text-[10px] text-white/45 border border-white/20 rounded px-1.5 py-0.2 font-mono-optical">
+              /
+            </span>
+          </button>
+        </div>
 
         {/* Center: Quick-Switch Pinned Cities (Desktop) */}
         <nav className="hidden lg:flex items-center gap-5 text-xs tracking-wide" aria-label="Pinned cities">
