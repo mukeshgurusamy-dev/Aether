@@ -566,13 +566,13 @@ class SoundscapeEngine {
       const dur = 4.6;
       // Track 1 (2.0s): crisp pavement/gravel | Track 2 (30.0s): wet/heavy | Track 3 (65.5s): snow crunch
       let offset = 2.0;
-      let vol = 0.72;
+      let vol = 0.24;
       if (category === 'snow' || category === 'hail') {
         offset = 65.5;
-        vol = 0.78;
+        vol = 0.28;
       } else if (category === 'rain' || category === 'storm' || category === 'sunshower') {
         offset = 30.0;
-        vol = 0.78;
+        vol = 0.26;
       }
       const src = this.ctx.createBufferSource();
       src.buffer = this.walkingPackBuffer;
@@ -607,7 +607,7 @@ class SoundscapeEngine {
       heelLp.Q.value = 0.7;
       const heelGain = this.ctx.createGain();
       heelGain.gain.setValueAtTime(0.0001, t0);
-      heelGain.gain.linearRampToValueAtTime(0.24, t0 + 0.008);
+      heelGain.gain.linearRampToValueAtTime(0.09, t0 + 0.008);
       heelGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.065);
       heel.connect(heelLp);
       heelLp.connect(heelGain);
@@ -625,7 +625,7 @@ class SoundscapeEngine {
         (Math.random() - 0.5) * 140;
       toeBp.Q.value = category === 'snow' ? 1.5 : 0.9;
       const toeGain = this.ctx.createGain();
-      const peak = category === 'snow' ? 0.14 : category === 'rain' || category === 'storm' ? 0.12 : 0.095;
+      const peak = category === 'snow' ? 0.055 : category === 'rain' || category === 'storm' ? 0.045 : 0.035;
       toeGain.gain.setValueAtTime(0.0001, tToe);
       toeGain.gain.linearRampToValueAtTime(peak, tToe + 0.014);
       toeGain.gain.exponentialRampToValueAtTime(0.0001, tToe + (category === 'snow' ? 0.12 : 0.085));
