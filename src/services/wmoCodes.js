@@ -16,9 +16,15 @@ export const CHARACTER_CLIPS = {
   windy: '/character/scene10_windy_gale.mp4',
   sunsetChill: '/character/scene11_sunset_chill.mp4',
   dust: '/character/scene12_dust_haze.mp4',
+  overcast: '/character/scene13_overcast_stroll.mp4',
+  clearNight: '/character/scene14_clear_night_chill.mp4',
+  sunshower: '/character/scene15_sunshower_rainbow.mp4',
+  aurora: '/character/scene16_aurora_awe.mp4',
+  hail: '/character/scene17_hail_dodge.mp4',
+  dawn: '/character/scene18_dawn_stretch.mp4',
 };
 
-// Clip-specific matte & playback metadata derived from our 12-clip binary & visual QA audit
+// Clip-specific matte & playback metadata derived from our 17-clip binary & visual QA audit
 export const CLIP_META = {
   [CHARACTER_CLIPS.intro]: { floorCrop: 0.885, hasGlowFeather: false, isFlashSync: false, isLoop: false },
   [CHARACTER_CLIPS.rain]: { floorCrop: 0.895, hasGlowFeather: false, isFlashSync: false, isLoop: false },
@@ -31,6 +37,12 @@ export const CLIP_META = {
   [CHARACTER_CLIPS.windy]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
   [CHARACTER_CLIPS.sunsetChill]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
   [CHARACTER_CLIPS.dust]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.overcast]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.clearNight]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.sunshower]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.aurora]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.hail]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
+  [CHARACTER_CLIPS.dawn]: { floorCrop: 0.99, hasGlowFeather: false, isFlashSync: false, isLoop: false },
 };
 
 const WMO_LABELS = {
@@ -77,8 +89,15 @@ export function resolveWeatherProfile({
   usAqi = 30,
   cloudCover = 20,
   solarAltitudeDeg = 35,
+  isMorning = false,
   latitude = 13.08,
 } = {}) {
+  const isHail =
+    weatherCode === 56 ||
+    weatherCode === 57 ||
+    weatherCode === 66 ||
+    weatherCode === 67 ||
+    weatherCode === 96;
   const isStorm = weatherCode === 95 || weatherCode === 96 || weatherCode === 99;
   const isSnow =
     (weatherCode >= 71 && weatherCode <= 77) || weatherCode === 85 || weatherCode === 86;
@@ -87,6 +106,7 @@ export function resolveWeatherProfile({
   const isFog = weatherCode === 45 || weatherCode === 48;
   const isNight = !isDay || solarAltitudeDeg < -3;
   const isGoldenHour = isDay && solarAltitudeDeg >= -2 && solarAltitudeDeg <= 10;
+  const isDawn = isGoldenHour && isMorning;
   const isOvercast = weatherCode === 2 || weatherCode === 3;
   const isDustHaze = usAqi >= 150 && !isRain && !isStorm && !isSnow;
   const isHeatwave = isDay && temperature >= 37 && !isRain && !isStorm;
@@ -94,107 +114,52 @@ export function resolveWeatherProfile({
   const isSunshower = isRain && isDay && solarAltitudeDeg > 0 && solarAltitudeDeg < 42 && cloudCover < 85;
   const isAurora = isNight && Math.abs(latitude) >= 58 && !isStorm && !isRain && !isFog && cloudCover < 65;
 
-  // Exact 10-priority scene selector covering 100% of API responses
+  // 15-priority scene selector covering 100% of API responses + time-of-day
   let category = 'clear';
   let clip = CHARACTER_CLIPS.sunny;
-  let gameMode = {
-    id: 'sunbeam',
-    title: 'Wind & Sunbeam Glide',
-    objective: 'Catch glowing sunbeams & wind-boost rings',
-    collectible: 'sunbeam',
-    friction: 12.0,
-  };
 
-  if (isStorm) {
+  if (isHail) {
+    category = 'hail';
+    clip = CHARACTER_CLIPS.hail;
+  } else if (isStorm) {
     category = 'storm';
     clip = CHARACTER_CLIPS.storm;
-    gameMode = {
-      id: 'storm',
-      title: 'Storm Runner',
-      objective: 'Dash to lantern safe zones & dodge lightning rings',
-      collectible: 'lantern',
-      friction: 10.0,
-    };
   } else if (isSnow) {
     category = 'snow';
     clip = CHARACTER_CLIPS.snow;
-    gameMode = {
-      id: 'snow',
-      title: 'Snowfall Catch',
-      objective: 'Catch golden snowflakes across the icy street',
-      collectible: 'snowflake',
-      friction: 2.0,
-    };
+  } else if (isSunshower) {
+    category = 'sunshower';
+    clip = CHARACTER_CLIPS.sunshower;
   } else if (isRain) {
     category = 'rain';
     clip = CHARACTER_CLIPS.rain;
-    gameMode = {
-      id: 'rain',
-      title: 'Puddle & Raindrop Dash',
-      objective: 'Jump puddles & collect glowing raindrops',
-      collectible: 'raindrop',
-      friction: 9.5,
-    };
   } else if (isFog) {
     category = 'fog';
     clip = CHARACTER_CLIPS.lantern;
-    gameMode = {
-      id: 'fog',
-      title: 'Lantern Guide',
-      objective: 'Follow the mist & light glowing streetlamps',
-      collectible: 'lantern',
-      friction: 11.0,
-    };
+  } else if (isAurora) {
+    category = 'aurora';
+    clip = CHARACTER_CLIPS.aurora;
   } else if (isDustHaze) {
     category = 'dust';
     clip = CHARACTER_CLIPS.dust;
-    gameMode = {
-      id: 'dust',
-      title: 'Haze Runner',
-      objective: 'Collect clean-air beacons down the avenue',
-      collectible: 'sunbeam',
-      friction: 11.5,
-    };
   } else if (isHeatwave) {
     category = 'heatwave';
     clip = CHARACTER_CLIPS.heatwave;
-    gameMode = {
-      id: 'heatwave',
-      title: 'Cool Breeze Dash',
-      objective: 'Catch cooling mist orbs along the road',
-      collectible: 'raindrop',
-      friction: 12.0,
-    };
   } else if (isWindy) {
     category = 'windy';
     clip = CHARACTER_CLIPS.windy;
-    gameMode = {
-      id: 'windy',
-      title: 'Gale Strider',
-      objective: 'Ride the gusts & grab drifting wind rings',
-      collectible: 'leaf',
-      friction: 11.5,
-    };
   } else if (isNight) {
     category = 'night';
-    clip = CHARACTER_CLIPS.lantern;
-    gameMode = {
-      id: 'night',
-      title: 'Firefly Chase',
-      objective: 'Catch glowing fireflies under the night sky',
-      collectible: 'firefly',
-      friction: 12.0,
-    };
-  } else if (isGoldenHour || isOvercast) {
-    category = isGoldenHour ? 'golden' : 'cloudy';
+    clip = CHARACTER_CLIPS.clearNight;
+  } else if (isDawn) {
+    category = 'dawn';
+    clip = CHARACTER_CLIPS.dawn;
+  } else if (isGoldenHour) {
+    category = 'golden';
     clip = CHARACTER_CLIPS.sunsetChill;
-    gameMode = {
-      id: isGoldenHour ? 'golden' : 'cloudy',
-      title: isGoldenHour ? 'Golden Hour Stroll' : 'Horizon Drift',
-      objective: isGoldenHour ? 'Collect warm sunset embers on the avenue' : 'Catch silver breeze orbs along the street',
-      collectible: isGoldenHour ? 'firefly' : 'sunbeam',
-      friction: 12.0,
-    };
+  } else if (isOvercast) {
+    category = 'cloudy';
+    clip = CHARACTER_CLIPS.overcast;
   }
 
   const rainRateMmHr =
@@ -216,7 +181,7 @@ export function resolveWeatherProfile({
     category,
     label: isHeatwave && weatherCode <= 1 ? 'Heatwave' : isDustHaze && weatherCode <= 3 ? 'Dust Haze' : getWmoLabel(weatherCode),
     clip,
-    gameMode,
+    isHail,
     isStorm,
     isSnow,
     isRain,

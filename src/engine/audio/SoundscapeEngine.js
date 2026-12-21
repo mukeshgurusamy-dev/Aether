@@ -466,7 +466,25 @@ class SoundscapeEngine {
       src.stop(now + 0.24);
     }
 
-    if (category === 'lantern' || category === 'aurora') {
+    if (category === 'hail') {
+      // Crisp ice-pellet clicks + brisk footsteps
+      for (let i = 0; i < 6; i++) {
+        const t0 = now + i * 0.19 + Math.random() * 0.05;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2800 + Math.random() * 1400, t0);
+        osc.frequency.exponentialRampToValueAtTime(900, t0 + 0.018);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.08, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.025);
+        osc.connect(g);
+        g.connect(this.windowFilter);
+        osc.start(t0);
+        osc.stop(t0 + 0.03);
+      }
+    }
+
+    if (category === 'lantern' || category === 'aurora' || category === 'night') {
       // Warm night chime + cricket pulse
       const osc = this.ctx.createOscillator();
       osc.type = 'sine';

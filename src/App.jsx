@@ -178,10 +178,13 @@ export default function App() {
       usAqi: aqiVal,
       cloudCover: effectiveCurrent.cloud_cover,
       solarAltitudeDeg: solar.altitudeDeg,
+      isMorning: solar.isMorning,
       latitude: activeCity.latitude,
     });
     if (activePreset?.patch?.forceAurora) {
       resolved.isAurora = true;
+      resolved.category = 'aurora';
+      resolved.clip = resolved.isStorm ? resolved.clip : '/character/scene16_aurora_awe.mp4';
     }
     return resolved;
   }, [effectiveCurrent, solar.altitudeDeg, activeCity.latitude, activePreset]);
