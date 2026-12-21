@@ -10,7 +10,7 @@ import { hardwareGovernor } from './HardwareGovernor.js';
  *   6. ui      (Direct DOM ref updates: equalizer bars, telemetry HUD)
  */
 
-const PHASE_ORDER = ['physics', 'camera', 'project', 'weather', 'glass', 'ui'];
+const PHASE_ORDER = ['physics', 'camera', 'project', 'sky', 'weather', 'glass', 'ui'];
 
 class FrameScheduler {
   constructor() {
