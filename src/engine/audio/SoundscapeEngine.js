@@ -387,22 +387,46 @@ class SoundscapeEngine {
     rumbleSrc.stop(startAt + 5.25);
   }
 
-  // Tactile intro & game SFX
+  // Tactile intro & game SFX: real glass crash + cascading shard pings
   playGlassShatter() {
-    if (!this.ctx || !this.isEnabled || this.ctx.state !== 'running') return;
+    if (!this.ctx || !this.isEnabled) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().then(() => this.playGlassShatter()).catch(() => {});
+      return;
+    }
+    if (this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
-    const freqs = [2400, 3150, 4200, 5600];
+
+    // 1. Broadband glass impact crash
+    if (this.whiteBuffer) {
+      const crash = this.ctx.createBufferSource();
+      crash.buffer = this.whiteBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 1850;
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0.28, now);
+      cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      crash.connect(hp);
+      hp.connect(cg);
+      cg.connect(this.masterGain);
+      crash.start(now, Math.random() * 0.8, 0.2);
+    }
+
+    // 2. Staggered cascading glass shards
+    const freqs = [2400, 3150, 4200, 5600, 2850, 6400, 3700, 4950, 7100, 3400];
     freqs.forEach((f, idx) => {
+      const t0 = now + idx * 0.022 + Math.random() * 0.015;
       const osc = this.ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f + Math.random() * 400, now + idx * 0.018);
+      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f + Math.random() * 450, t0);
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.08, now + idx * 0.018);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.018 + 0.09);
+      g.gain.setValueAtTime(0.11 * (1 - idx * 0.06), t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
       osc.connect(g);
       g.connect(this.masterGain);
-      osc.start(now + idx * 0.018);
-      osc.stop(now + idx * 0.018 + 0.1);
+      osc.start(t0);
+      osc.stop(t0 + 0.14);
     });
   }
 
