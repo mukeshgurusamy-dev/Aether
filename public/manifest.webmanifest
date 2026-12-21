@@ -1,0 +1,17 @@
+{
+  "name": "Aether — Living Weather",
+  "short_name": "Aether",
+  "description": "Real-time physical sky radiance, interactive rain & frost optics, spatial Web Audio, and a 2.5D reactive character.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
