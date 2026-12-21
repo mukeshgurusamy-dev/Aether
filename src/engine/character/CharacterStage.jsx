@@ -124,7 +124,9 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       const h = window.innerHeight;
       const mobile = w < 768;
 
-      const charH = mobile ? Math.min(220, h * 0.27) : Math.min(340, h * 0.42);
+      const charH = mobile
+        ? Math.max(136, Math.min(h * 0.27, w * 0.48, 260))
+        : Math.max(200, Math.min(h * 0.41, w * 0.34, 720));
       const charW = (charH * 16) / 9;
       const groundY = mobile ? h * 0.74 : h * 0.79;
 
@@ -229,7 +231,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
 
       {/* Subtle corner Time-Travel + Replay / Skip control */}
       {!zenMode && (
-        <div className="fixed bottom-[124px] sm:bottom-[128px] right-4 sm:right-10 z-35 flex items-center gap-2 pointer-events-auto">
+        <div className="fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 z-35 flex items-center gap-2 pointer-events-auto">
           {(isScrubbing || activePresetId !== 'live') && (
             <span className="px-2.5 py-1 rounded-full bg-[#070b14]/50 border border-white/15 text-[10px] font-mono-optical uppercase tracking-widest text-amber-200/90 optical-text-shadow">
               {previewTimeLabel ? `${previewTimeLabel} · ` : ''}

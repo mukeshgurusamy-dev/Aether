@@ -249,7 +249,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
         ctx.restore();
 
         // Crisp luminous Solar Disc
-        const discR = Math.max(14, Math.min(26, minDim * 0.032));
+        const discR = Math.max(14, Math.min(64, minDim * 0.032));
         const discGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, discR * 1.4);
         discGrad.addColorStop(0, `rgba(255, 255, 250, ${Math.min(1, sunVis * 1.15).toFixed(3)})`);
         discGrad.addColorStop(0.68, `rgba(${coreCol}, ${(0.95 * sunVis).toFixed(3)})`);
@@ -292,7 +292,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
         const moonPhase = sol?.moon?.phase ?? 0.5; // 0=new, 0.25=firstQ, 0.5=full, 0.75=lastQ
         const moonX = width * (1 - sunNormX * 0.85);
         const moonY = height * Math.max(0.14, Math.min(0.42, 0.34 - Math.min(0, alt) * 0.004));
-        const moonR = Math.max(16, Math.min(28, minDim * 0.036));
+        const moonR = Math.max(16, Math.min(72, minDim * 0.036));
 
         // Atmospheric Moon Corona
         const mCorona = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 5.2);
@@ -405,7 +405,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
       } else if (curBiome === 'coastal') {
         // Coastal headland + lighthouse + sweeping dusk beacon
         const lhX = width * (mobile ? 0.86 : 0.84);
-        const lhTop = horizonY - Math.max(36, Math.min(72, minDim * 0.095));
+        const lhTop = horizonY - Math.max(36, Math.min(180, minDim * 0.095));
         ctx.beginPath();
         ctx.moveTo(0, horizonY);
         ctx.quadraticCurveTo(width * 0.22, horizonY - height * 0.04, width * 0.48, horizonY);
@@ -462,7 +462,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
       const treeSlots = [0.07, 0.11, 0.15, 0.89, 0.93];
       for (let i = 0; i < treeSlots.length; i++) {
         const tx = width * treeSlots[i];
-        const th = Math.max(18, Math.min(42, minDim * (0.042 + (i % 2) * 0.015)));
+        const th = Math.max(18, Math.min(96, minDim * (0.042 + (i % 2) * 0.015)));
         ctx.beginPath();
         ctx.moveTo(tx - 6, horizonY + 2);
         ctx.lineTo(tx + windLean, horizonY - th);

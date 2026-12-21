@@ -74,17 +74,17 @@ export default function TopographicWave({ daily = [] }) {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-[48px] z-45 px-4 sm:px-10 py-6 bg-[#070b14]/94 border-t border-white/15 animate-optical-bloom"
+      className="fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-10 py-4 sm:py-6 bg-[#070b14]/94 border-t border-white/15 max-h-[65dvh] overflow-y-auto animate-optical-bloom"
       role="dialog"
       aria-label="7-day temperature topographic wave"
     >
-      <div className="max-w-[960px] mx-auto">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-xs sm:text-sm uppercase tracking-[0.2em] text-white/85">
+      <div className="max-w-[min(94vw,1440px)] mx-auto">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+            <span className="font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.2em] text-white/85">
               7-Day Topographic Outlook
             </span>
-            <span className="font-mono-optical text-[11px] text-white/50">
+            <span className="hidden sm:inline font-mono-optical text-[11px] text-white/50">
               Monotone Spline · Rain Probability Filaments
             </span>
           </div>

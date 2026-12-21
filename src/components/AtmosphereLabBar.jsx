@@ -18,11 +18,11 @@ export default function AtmosphereLabBar() {
 
   return (
     <div
-      className="fixed top-[54px] inset-x-0 z-45 px-3 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
+      className="fixed top-[calc(54px+env(safe-area-inset-top))] sm:top-[calc(60px+env(safe-area-inset-top))] inset-x-0 z-45 px-2.5 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
       role="dialog"
       aria-label="Atmosphere Lab weather simulator"
     >
-      <div className="pointer-events-auto max-w-[94vw] flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/15 optical-text-shadow">
+      <div className="pointer-events-auto max-w-[96vw] flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/[0.06] border border-white/15 optical-text-shadow">
         <span className="text-[10px] font-mono-optical uppercase tracking-widest text-sky-200 pl-1 pr-1.5 shrink-0">
           Lab
         </span>

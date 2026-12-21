@@ -98,11 +98,11 @@ export default function SpotlightSearch({ onSelectCity }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-[#070b14]/92"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[max(3.5rem,10dvh)] px-3 sm:px-4 bg-[#070b14]/92"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-xl animate-optical-bloom"
+        className="w-full max-w-xl 2xl:max-w-2xl animate-optical-bloom"
         onClick={(e) => e.stopPropagation()}
       >
         <Command shouldFilter={false} className="w-full text-white">

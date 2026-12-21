@@ -39,7 +39,7 @@ export default function SoundFaderRack() {
 
   return (
     <div
-      className="fixed top-[58px] right-4 sm:right-8 z-50 w-64 px-4 py-3.5 bg-[#070b14]/94 border border-white/25 rounded-xl animate-optical-bloom"
+      className="fixed top-[calc(56px+env(safe-area-inset-top))] right-3 sm:right-8 z-50 w-[min(88vw,17rem)] 2xl:w-80 px-4 py-3.5 bg-[#070b14]/94 border border-white/25 rounded-xl animate-optical-bloom"
       role="dialog"
       aria-label="Ambient weather sound mixer"
     >
