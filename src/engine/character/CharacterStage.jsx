@@ -59,27 +59,22 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       runStartRef.current = performance.now();
       runtime.onSceneFoley?.(profile?.category || 'clear');
     }
-  }, [introSequenceId, beat, profile?.category]);
+  }, [introSequenceId, beat, sceneKey, profile?.category]);
 
-  // Time-Scrubbing & Atmosphere Lab Reactive Scene Director (skips Beat 1 window-break!)
+  // Instant zero-lag Time-Scrubbing & Atmosphere Lab Reactive Scene Director
   useEffect(() => {
     if (prevIntroIdRef.current !== introSequenceId) {
       prevIntroIdRef.current = introSequenceId;
       prevSceneKeyRef.current = sceneKey;
-      return undefined;
+      return;
     }
-    if (sceneKey === prevSceneKeyRef.current) return undefined;
-    if (beat === 'beat1_intro') {
-      prevSceneKeyRef.current = sceneKey;
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      prevSceneKeyRef.current = sceneKey;
-      runStartRef.current = performance.now();
+    if (sceneKey === prevSceneKeyRef.current) return;
+    prevSceneKeyRef.current = sceneKey;
+    runStartRef.current = performance.now();
+    if (beat !== 'beat2_run') {
       setBeat('beat2_run');
-    }, 180);
-    return () => clearTimeout(timer);
-  }, [sceneKey, scrubHourIndex, activePresetId, introSequenceId, beat, setBeat]);
+    }
+  }, [sceneKey, introSequenceId, beat, setBeat]);
 
   // Safety timeouts so intro never stalls on slow connections
   useEffect(() => {
@@ -113,7 +108,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       return () => clearTimeout(id);
     }
     return undefined;
-  }, [beat, introSequenceId, setBeat]);
+  }, [beat, introSequenceId, sceneKey, setBeat]);
 
   // Direct DOM positioning locked to FrameScheduler
   useEffect(() => {

@@ -63,8 +63,13 @@ void main() {
   vec2 cbcr = rgbToCbCr(raw);
   float dist = distance(cbcr, uKeyCbCr);
 
-  float simLow = uSimilarity + uFlashBoost * 0.035;
+  float simLow = uSimilarity + uFlashBoost * 0.025;
   float alpha = smoothstep(simLow, simLow + uSmoothness, dist);
+
+  // Branchless skin/outfit protection: warm skin/yellow/olive have G >= B or low (B - G);
+  // magenta/rose backdrop ALWAYS has B > G and R > G. Never key out the character's face!
+  float isMagenta = smoothstep(-0.01, 0.07, raw.b - raw.g) * smoothstep(0.04, 0.14, raw.r - raw.g);
+  alpha = mix(1.0, alpha, isMagenta);
 
   // Branchless global bottom-right sparkle watermark mask (x > 0.88 && y > 0.85)
   float wmMask = 1.0 - step(0.88, uv.x) * step(0.85, uv.y);
@@ -190,6 +195,14 @@ export default function ChromaKeyVideo({
     if (!v || !src) return;
 
     const meta = CLIP_META[src] || {};
+    // Reset to canonical #F22ACB before sampling the new clip
+    keyRef.current = {
+      cb: 0.72583,
+      cr: 0.86321,
+      r: 0.94902,
+      g: 0.16471,
+      b: 0.79608,
+    };
     v.pause();
     v.src = src;
     v.muted = true;
@@ -199,14 +212,14 @@ export default function ChromaKeyVideo({
     v.currentTime = 0;
 
     const startPlay = () => {
-      // Auto-sample exact background magenta pixel at (4, 4) so all 17 clips key cleanly
+      // Auto-sample exact background magenta pixel at (8, 8) so all 17 clips key cleanly
       try {
         const sampleCanvas = document.createElement('canvas');
         sampleCanvas.width = 1;
         sampleCanvas.height = 1;
         const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-        if (sctx && v.videoWidth > 8) {
-          sctx.drawImage(v, 4, 4, 1, 1, 0, 0, 1, 1);
+        if (sctx && v.videoWidth > 16) {
+          sctx.drawImage(v, 8, 8, 1, 1, 0, 0, 1, 1);
           const d = sctx.getImageData(0, 0, 1, 1).data;
           if (d[0] > d[1] + 35 && d[2] > d[1] + 18) {
             const r = d[0] / 255;
@@ -384,8 +397,8 @@ export default function ChromaKeyVideo({
         const k = keyRef.current;
         gl.uniform2f(loc.uKeyCbCr, k.cb, k.cr);
         gl.uniform3f(loc.uKeyRgb, k.r, k.g, k.b);
-        gl.uniform1f(loc.uSimilarity, 0.185);
-        gl.uniform1f(loc.uSmoothness, 0.095);
+        gl.uniform1f(loc.uSimilarity, 0.16);
+        gl.uniform1f(loc.uSmoothness, 0.085);
         gl.uniform1f(loc.uFloorCrop, meta.floorCrop ?? 0.99);
         gl.uniform1f(loc.uGlowFeather, meta.hasGlowFeather ? 1.0 : 0.0);
         gl.uniform1f(loc.uFlashBoost, meta.isFlashSync ? runtime.lightningFlash : 0.0);
