@@ -84,11 +84,11 @@ export default function TopographicWave({ daily = [] }) {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-10 py-4 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[68dvh] overflow-y-auto animate-optical-bloom"
+      className="fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-8 lg:px-10 py-3.5 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[72dvh] overflow-y-auto animate-optical-bloom"
       role="dialog"
       aria-label="7-day weather outlook"
     >
-      <div className="max-w-[min(94vw,1440px)] mx-auto">
+      <div className="max-w-[min(95vw,1440px)] 2xl:max-w-[1720px] mx-auto">
         {/* Header: Title + Wave/List Toggle + Close */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-3 sm:gap-5 min-w-0">
@@ -180,8 +180,9 @@ export default function TopographicWave({ daily = [] }) {
         )}
 
         {viewMode === 'wave' ? (
-          <>
-            <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="w-full h-36 sm:h-44 overflow-visible select-none">
+          <div className="overflow-x-auto no-scrollbar">
+            <div className="min-w-[540px] sm:min-w-0">
+              <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="w-full h-36 sm:h-44 2xl:h-52 overflow-visible select-none">
               <defs>
                 <linearGradient id="tempOklchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor={chart.strokeStart} />
@@ -306,8 +307,9 @@ export default function TopographicWave({ daily = [] }) {
                   </button>
                 );
               })}
+              </div>
             </div>
-          </>
+          </div>
         ) : (
           /* Structured Touchable List View (Today -> Day 7 in exact order) */
           <div className="divide-y divide-white/10">
@@ -324,11 +326,11 @@ export default function TopographicWave({ daily = [] }) {
                     isSelected ? 'bg-sky-400/14' : 'hover:bg-white/[0.05]'
                   }`}
                 >
-                  <span className="w-12 sm:w-16 font-display text-xs sm:text-sm font-medium text-white shrink-0">
+                  <span className="w-11 sm:w-16 font-display text-xs sm:text-sm font-medium text-white shrink-0">
                     {p.label}
                   </span>
-                  <span className="w-24 sm:w-36 text-xs text-white/80 truncate">{p.condition}</span>
-                  <span className="w-14 text-[11px] font-mono-optical text-sky-300 shrink-0 text-right">
+                  <span className="flex-1 min-w-0 text-xs sm:text-sm text-white/80 truncate">{p.condition}</span>
+                  <span className="w-12 text-[11px] font-mono-optical text-sky-300 shrink-0 text-right">
                     {p.prob > 5 ? `${p.prob}%` : 'Dry'}
                   </span>
                   <div className="hidden sm:flex flex-1 max-w-[220px] items-center gap-2 font-mono-optical text-xs">

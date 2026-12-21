@@ -125,8 +125,10 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       const mobile = w < 768;
 
       const charH = mobile
-        ? Math.max(136, Math.min(h * 0.27, w * 0.48, 260))
-        : Math.max(200, Math.min(h * 0.41, w * 0.34, 720));
+        ? Math.max(132, Math.min(h * 0.27, w * 0.48, 260))
+        : h < 500
+          ? Math.max(136, Math.min(h * 0.34, 210))
+          : Math.max(200, Math.min(h * 0.41, w * 0.34, 720));
       const charW = (charH * 16) / 9;
       const groundY = mobile ? h * 0.74 : h * 0.79;
 
@@ -233,7 +235,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       {!zenMode && (
         <div className="fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 z-35 flex items-center gap-2 pointer-events-auto">
           {(isScrubbing || activePresetId !== 'live') && (
-            <span className="px-2.5 py-1 rounded-full bg-[#070b14]/50 border border-white/15 text-[10px] font-mono-optical uppercase tracking-widest text-amber-200/90 optical-text-shadow">
+            <span className="px-2.5 py-1 rounded-full bg-[#070b14]/50 border border-white/15 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest text-amber-200/90 optical-text-shadow">
               {previewTimeLabel ? `${previewTimeLabel} · ` : ''}
               {profile?.label || 'Scene'}
             </span>
@@ -242,7 +244,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
             <button
               type="button"
               onClick={replayIntro}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#070b14]/45 border border-white/20 text-[10px] font-mono-optical uppercase tracking-widest text-white/80 hover:text-white hover:border-white/45 transition-colors cursor-pointer optical-text-shadow"
+              className="inline-flex items-center gap-1.5 px-3 py-1 2xl:px-4 2xl:py-1.5 rounded-full bg-[#070b14]/45 border border-white/20 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest text-white/80 hover:text-white hover:border-white/45 transition-colors cursor-pointer optical-text-shadow"
             >
               <RotateCw className="w-3 h-3" />
               <span>Replay Scene</span>
@@ -251,7 +253,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
             <button
               type="button"
               onClick={skipToIdle}
-              className="text-[10px] font-mono-optical uppercase tracking-widest px-3 py-1 rounded-full bg-[#070b14]/40 border border-white/20 text-white/80 hover:text-white cursor-pointer optical-text-shadow"
+              className="text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest px-3 py-1 2xl:px-4 2xl:py-1.5 rounded-full bg-[#070b14]/40 border border-white/20 text-white/80 hover:text-white cursor-pointer optical-text-shadow"
             >
               Skip →
             </button>

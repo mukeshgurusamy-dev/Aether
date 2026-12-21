@@ -83,7 +83,7 @@ export default function TopOpticalBar({ onSelectCity }) {
       <div className="max-w-[2200px] mx-auto flex items-center justify-between gap-2 sm:gap-3 border-b border-white/18 pb-2.5 optical-text-shadow">
         {/* Left: Aether Brand Mark + City & Coordinates Spotlight Trigger */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <NowcastLogo size={24} showWordmark={true} />
+          <NowcastLogo showWordmark={true} />
           <span className="hidden md:inline-block w-px h-4 bg-white/18 shrink-0" aria-hidden="true" />
           <button
             type="button"
@@ -92,14 +92,17 @@ export default function TopOpticalBar({ onSelectCity }) {
             title="Search any city (press /)"
           >
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-300/90 group-hover:scale-110 transition-transform shrink-0" />
-            <span className="font-display text-xs sm:text-base 2xl:text-lg font-semibold tracking-wide uppercase truncate max-w-[125px] sm:max-w-[260px] lg:max-w-none">
+            <span className="font-display text-xs sm:text-base 2xl:text-lg font-semibold tracking-wide uppercase truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[260px] lg:max-w-none">
               {activeCity.name}
               {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
             </span>
             {(activeCity.isCurrentLocation || String(activeCity.id || '').startsWith('gps-')) && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/40 text-[9px] sm:text-[10px] font-mono-optical uppercase tracking-wider text-sky-200 shrink-0">
-                <Navigation className="w-2.5 h-2.5" />
-                <span>Current</span>
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/40 text-[8px] sm:text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-wider text-sky-200 shrink-0"
+                title="Current GPS Location"
+              >
+                <Navigation className="w-2.5 h-2.5 shrink-0" />
+                <span className="hidden min-[380px]:inline">Current</span>
               </span>
             )}
             <span className="hidden md:inline font-mono-optical text-[11px] 2xl:text-xs text-white/60 tracking-wider shrink-0">
