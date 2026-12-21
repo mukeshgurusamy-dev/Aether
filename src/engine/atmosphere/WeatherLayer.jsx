@@ -405,13 +405,13 @@ export default function WeatherLayer({ current, profile, activeCity }) {
       }
 
       // 9. Autumn Gale Leaves (Bridson 2D Curl-Noise)
-      if (prof.isWindy && !prof.isRain && !prof.isSnow && !prof.isStorm) {
+      if ((prof.isWindy || (cur.wind_speed_10m ?? 0) >= 28) && !prof.isRain && !prof.isSnow && !prof.isStorm) {
         const activeLeaves = Math.floor(MAX_LEAVES * pScale);
         for (let i = 0; i < activeLeaves; i++) {
           curlNoise2D(leafX[i], leafY[i], timeSec * 1.4, curlOut);
-          leafX[i] += (Math.max(95, Math.abs(windBiasX) * 2.5) + curlOut[0] * 55) * dt;
+          leafX[i] += (Math.max(115, Math.abs(windBiasX) * 2.6) + curlOut[0] * 55) * dt;
           leafY[i] += (24 + curlOut[1] * 48) * dt;
-          leafA[i] += (2.2 + (i % 3)) * dt;
+          leafA[i] += (2.4 + (i % 3)) * dt;
 
           if (leafX[i] > width + 30) {
             leafX[i] = -30;
@@ -424,7 +424,9 @@ export default function WeatherLayer({ current, profile, activeCity }) {
           ctx.rotate(leafA[i]);
           ctx.fillStyle = leafColors[leafC[i]];
           ctx.beginPath();
-          ctx.ellipse(0, 0, 7 * leafS[i], 3 * leafS[i], 0, 0, Math.PI * 2);
+          ctx.moveTo(-8 * leafS[i], 0);
+          ctx.quadraticCurveTo(0, -5 * leafS[i], 8 * leafS[i], 0);
+          ctx.quadraticCurveTo(0, 5 * leafS[i], -8 * leafS[i], 0);
           ctx.fill();
           ctx.restore();
         }
@@ -566,7 +568,7 @@ export default function WeatherLayer({ current, profile, activeCity }) {
             zPx[zCursor] = Math.random() * width;
             zPy[zCursor] = -20;
             zPz[zCursor] = 160;
-            zVx[zCursor] = (Math.random() - 0.3) * 45 + windPxPerSec * 0.18;
+            zVx[zCursor] = (Math.random() - 0.3) * 45 + windBiasX * 0.18;
             zVy[zCursor] = 75 + Math.random() * 55;
             zVz[zCursor] = -110; // approaches lens
             zLife[zCursor] = 2.4;
