@@ -500,37 +500,51 @@ class SoundscapeEngine {
       return;
     }
 
-    // 4 randomized footsteps (wet puddle splash, snow crunch, or crisp pavement)
-    for (let step = 0; step < 4; step++) {
-      const t0 = now + 0.25 + step * 0.42;
-      const jitter = (Math.random() - 0.5) * 220;
+    // Natural two-phase pink-noise heel-toe footsteps (zero robotic sine boops!)
+    const stepCount = 8;
+    const stride = category === 'rain' || category === 'storm' || category === 'hail' ? 0.36 : 0.46;
+    const buf = this.pinkBuffer || this.whiteBuffer;
 
-      const osc = this.ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(110 + (Math.random() - 0.5) * 20, t0);
-      osc.frequency.exponentialRampToValueAtTime(42, t0 + 0.06);
-      const og = this.ctx.createGain();
-      og.gain.setValueAtTime(0.075, t0);
-      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
-      osc.connect(og);
-      og.connect(this.windowFilter);
-      osc.start(t0);
-      osc.stop(t0 + 0.09);
+    for (let step = 0; step < stepCount; step++) {
+      const t0 = now + 0.16 + step * stride + (Math.random() - 0.5) * 0.025;
+      const offsetA = Math.random() * 1.4;
+      const offsetB = Math.random() * 1.4;
 
-      const nSrc = this.ctx.createBufferSource();
-      nSrc.buffer = this.whiteBuffer;
-      const nf = this.ctx.createBiquadFilter();
-      nf.type = 'bandpass';
-      nf.frequency.value = (category === 'snow' ? 1650 : category === 'rain' ? 2400 : 950) + jitter;
-      nf.Q.value = category === 'snow' ? 2.8 : 1.6;
-      const ng = this.ctx.createGain();
-      ng.gain.setValueAtTime(category === 'snow' ? 0.08 : 0.055, t0);
-      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + (category === 'snow' ? 0.11 : 0.07));
-      nSrc.connect(nf);
-      nf.connect(ng);
-      ng.connect(this.windowFilter);
-      nSrc.start(t0);
-      nSrc.stop(t0 + 0.12);
+      // Phase 1: Soft low-passed pink-noise heel thump (160-240 Hz)
+      const heel = this.ctx.createBufferSource();
+      heel.buffer = buf;
+      const heelLp = this.ctx.createBiquadFilter();
+      heelLp.type = 'lowpass';
+      heelLp.frequency.value = 185 + (Math.random() - 0.5) * 45;
+      heelLp.Q.value = 0.7;
+      const heelGain = this.ctx.createGain();
+      heelGain.gain.setValueAtTime(0.0001, t0);
+      heelGain.gain.linearRampToValueAtTime(0.085, t0 + 0.008);
+      heelGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+      heel.connect(heelLp);
+      heelLp.connect(heelGain);
+      heelGain.connect(this.windowFilter);
+      heel.start(t0, offsetA, 0.065);
+
+      // Phase 2: Toe roll / surface texture (+32ms after heel strike)
+      const tToe = t0 + 0.032;
+      const toe = this.ctx.createBufferSource();
+      toe.buffer = buf;
+      const toeBp = this.ctx.createBiquadFilter();
+      toeBp.type = 'bandpass';
+      toeBp.frequency.value =
+        (category === 'snow' ? 1950 : category === 'rain' || category === 'storm' ? 1450 : 520) +
+        (Math.random() - 0.5) * 140;
+      toeBp.Q.value = category === 'snow' ? 1.5 : 0.9;
+      const toeGain = this.ctx.createGain();
+      const peak = category === 'snow' ? 0.055 : category === 'rain' || category === 'storm' ? 0.045 : 0.032;
+      toeGain.gain.setValueAtTime(0.0001, tToe);
+      toeGain.gain.linearRampToValueAtTime(peak, tToe + 0.014);
+      toeGain.gain.exponentialRampToValueAtTime(0.0001, tToe + (category === 'snow' ? 0.11 : 0.075));
+      toe.connect(toeBp);
+      toeBp.connect(toeGain);
+      toeGain.connect(this.windowFilter);
+      toe.start(tToe, offsetB, 0.12);
     }
   }
 
