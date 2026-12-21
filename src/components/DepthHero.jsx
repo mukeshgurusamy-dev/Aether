@@ -76,11 +76,11 @@ export default function DepthHero({
       <div className="flex flex-row items-start justify-between gap-3 sm:gap-4 max-w-[1440px] mx-auto">
         {/* Left: Giant Sculptural Temperature & Condition (Raindrops refract right over this!) */}
         <div className="optical-hero-shadow min-w-0">
-          <div className="flex items-baseline gap-1.5 sm:gap-2">
+          <div className="flex items-baseline gap-0.5">
             <h1 className="font-display font-medium tracking-[-0.04em] leading-[0.88] text-[64px] sm:text-[132px] lg:text-[164px] text-white/95 tabular-nums">
               {tempStr}
             </h1>
-            <span className="font-mono-optical text-sm sm:text-2xl text-white/70 font-light">
+            <span className="font-mono-optical text-sm sm:text-2xl text-white/75 font-light -ml-1 sm:-ml-2.5">
               {unit}
             </span>
           </div>

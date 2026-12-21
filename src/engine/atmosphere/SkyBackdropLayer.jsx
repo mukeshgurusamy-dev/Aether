@@ -120,7 +120,9 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
       const alt = sol?.altitudeDeg ?? 35;
       const az = sol?.azimuthDeg ?? 180;
       const cloudPct = Math.max(0, Math.min(1, (cur?.cloud_cover ?? 20) / 100));
-      const horizonY = height * (width < 768 ? 0.74 : 0.79);
+      const mobile = width < 768;
+      const minDim = Math.min(width, height);
+      const horizonY = height * (mobile ? 0.75 : 0.79);
       const flash = runtime.lightningFlash || 0;
 
       // -----------------------------------------------------------------------
@@ -247,7 +249,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
         ctx.restore();
 
         // Crisp luminous Solar Disc
-        const discR = width < 768 ? 16 : 22;
+        const discR = Math.max(14, Math.min(26, minDim * 0.032));
         const discGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, discR * 1.4);
         discGrad.addColorStop(0, `rgba(255, 255, 250, ${Math.min(1, sunVis * 1.15).toFixed(3)})`);
         discGrad.addColorStop(0.68, `rgba(${coreCol}, ${(0.95 * sunVis).toFixed(3)})`);
@@ -290,7 +292,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
         const moonPhase = sol?.moon?.phase ?? 0.5; // 0=new, 0.25=firstQ, 0.5=full, 0.75=lastQ
         const moonX = width * (1 - sunNormX * 0.85);
         const moonY = height * Math.max(0.14, Math.min(0.42, 0.34 - Math.min(0, alt) * 0.004));
-        const moonR = width < 768 ? 19 : 26;
+        const moonR = Math.max(16, Math.min(28, minDim * 0.036));
 
         // Atmospheric Moon Corona
         const mCorona = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 5.2);
@@ -346,61 +348,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
       }
 
       // -----------------------------------------------------------------------
-      // 4. VOLUMETRIC BEER-POWDER CLOUDS + INTERNAL LIGHTNING SCATTER
-      // -----------------------------------------------------------------------
-      const effectiveClouds = prof?.isStorm || prof?.isRain ? Math.max(0.65, cloudPct) : cloudPct;
-      if (effectiveClouds > 0.08) {
-        const windFactor = 0.4 + Math.min(2.5, (runtime.gustWindKmh || 12) / 22);
-        const [hr, hg, hb] = hexToRgb(pal?.horizon || '#cfe6fb');
-        const isDarkCloud = prof?.isStorm || prof?.isRain || alt < -2;
-        const cloudBase = isDarkCloud
-          ? [Math.round(hr * 0.28 + 18), Math.round(hg * 0.32 + 24), Math.round(hb * 0.4 + 34)]
-          : [Math.round(hr * 0.55 + 115), Math.round(hg * 0.55 + 115), Math.round(hb * 0.52 + 120)];
-        const rimAlpha = pal?.isGoldenHour ? 0.55 : isDarkCloud ? 0.18 : 0.42;
-        const activeCount = Math.max(3, Math.round(effectiveClouds * MAX_CLOUDS));
-
-        for (let i = 0; i < activeCount; i++) {
-          const c = clouds[i];
-          c.x += c.speed * windFactor * dt;
-          if (c.x > 1.25) c.x = -0.25;
-
-          const cx = c.x * width;
-          const cy = c.y * height;
-          const cw = width * 0.16 * c.scale;
-          const ch = height * 0.055 * c.scale;
-          const alpha = Math.min(0.86, 0.24 + effectiveClouds * 0.52);
-
-          // Internal lightning flash glow inside storm clouds
-          if (flash > 0.05 && prof?.isStorm) {
-            const flashGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, cw * 1.1);
-            flashGlow.addColorStop(0, `rgba(210, 232, 255, ${(flash * 0.65).toFixed(3)})`);
-            flashGlow.addColorStop(1, 'rgba(140, 180, 255, 0)');
-            ctx.fillStyle = flashGlow;
-            ctx.beginPath();
-            ctx.arc(cx, cy, cw * 1.1, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          // Multi-puff Beer-Powder cloud silhouette
-          ctx.fillStyle = `rgba(${cloudBase[0]}, ${cloudBase[1]}, ${cloudBase[2]}, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, cw * 0.55, ch * 0.72, 0, 0, Math.PI * 2);
-          ctx.ellipse(cx - cw * 0.34, cy + ch * 0.16, cw * 0.38, ch * 0.54, 0, 0, Math.PI * 2);
-          ctx.ellipse(cx + cw * 0.36, cy + ch * 0.14, cw * 0.4, ch * 0.56, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Beer-Powder silver/golden upper rim highlight
-          ctx.fillStyle = pal?.isGoldenHour
-            ? `rgba(255, 195, 130, ${(rimAlpha * alpha).toFixed(3)})`
-            : `rgba(245, 250, 255, ${(rimAlpha * alpha).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy - ch * 0.28, cw * 0.44, ch * 0.3, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // -----------------------------------------------------------------------
-      // 5. BIOME-AWARE PARALLAX HORIZON SILHOUETTES + LIT NIGHT WINDOWS
+      // 4. BIOME-AWARE PARALLAX HORIZON SILHOUETTES + LIT NIGHT WINDOWS
       // -----------------------------------------------------------------------
       const ridgeFarHex = lerpHexOklab(pal?.horizon || '#8ab4e8', '#0c1526', prof?.isNight ? 0.78 : 0.46);
       const ridgeNearHex = lerpHexOklab(pal?.fog || '#1b2638', '#070b14', prof?.isNight ? 0.85 : 0.62);
@@ -456,8 +404,8 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
         }
       } else if (curBiome === 'coastal') {
         // Coastal headland + lighthouse + sweeping dusk beacon
-        const lhX = width * 0.84;
-        const lhTop = horizonY - height * 0.085;
+        const lhX = width * (mobile ? 0.86 : 0.84);
+        const lhTop = horizonY - Math.max(36, Math.min(72, minDim * 0.095));
         ctx.beginPath();
         ctx.moveTo(0, horizonY);
         ctx.quadraticCurveTo(width * 0.22, horizonY - height * 0.04, width * 0.48, horizonY);
@@ -499,13 +447,22 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
         ctx.fill();
       }
 
+      // Storm internal cloud-sheet flash across upper sky
+      if (flash > 0.05 && prof?.isStorm) {
+        const sheet = ctx.createRadialGradient(width * 0.5, height * 0.22, 12, width * 0.5, height * 0.22, Math.max(width, height) * 0.65);
+        sheet.addColorStop(0, `rgba(210, 232, 255, ${(flash * 0.28).toFixed(3)})`);
+        sheet.addColorStop(1, 'rgba(140, 180, 255, 0)');
+        ctx.fillStyle = sheet;
+        ctx.fillRect(0, 0, width, horizonY);
+      }
+
       // Wind-bent foreground trees along horizon
       const windLean = Math.min(10, (runtime.gustWindKmh || 12) * 0.16) * (0.7 + 0.3 * Math.sin(t * 2.8));
       ctx.fillStyle = ridgeNearHex;
       const treeSlots = [0.07, 0.11, 0.15, 0.89, 0.93];
       for (let i = 0; i < treeSlots.length; i++) {
         const tx = width * treeSlots[i];
-        const th = height * (0.032 + (i % 2) * 0.014);
+        const th = Math.max(18, Math.min(42, minDim * (0.042 + (i % 2) * 0.015)));
         ctx.beginPath();
         ctx.moveTo(tx - 6, horizonY + 2);
         ctx.lineTo(tx + windLean, horizonY - th);
