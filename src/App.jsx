@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import SkyBackdropLayer from './engine/atmosphere/SkyBackdropLayer.jsx';
 import WeatherLayer from './engine/atmosphere/WeatherLayer.jsx';
-import WetGlassLayer from './engine/atmosphere/WetGlassLayer.jsx';
-import FrostGlassLayer from './engine/atmosphere/FrostGlassLayer.jsx';
 import CharacterStage from './engine/character/CharacterStage.jsx';
 import TopOpticalBar from './components/TopOpticalBar.jsx';
-import SpotlightSearch from './components/SpotlightSearch.jsx';
 import DepthHero from './components/DepthHero.jsx';
 import CelestialHorizonArc from './components/CelestialHorizonArc.jsx';
 import OpticalTelemetryStrip from './components/OpticalTelemetryStrip.jsx';
-import TopographicWave from './components/TopographicWave.jsx';
-import SoundFaderRack from './components/SoundFaderRack.jsx';
-import AtmosphereLabBar from './components/AtmosphereLabBar.jsx';
+
+const WetGlassLayer = lazy(() => import('./engine/atmosphere/WetGlassLayer.jsx'));
+const FrostGlassLayer = lazy(() => import('./engine/atmosphere/FrostGlassLayer.jsx'));
+const TopographicWave = lazy(() => import('./components/TopographicWave.jsx'));
+const SoundFaderRack = lazy(() => import('./components/SoundFaderRack.jsx'));
+const AtmosphereLabBar = lazy(() => import('./components/AtmosphereLabBar.jsx'));
+const SpotlightSearch = lazy(() => import('./components/SpotlightSearch.jsx'));
 import { fetchCityWeather } from './services/weatherApi.js';
 import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.js';
 import { computeSolarState, synthesizeAtmospherePalette } from './engine/atmosphere/skyPhysics.js';
@@ -282,14 +283,20 @@ export default function App() {
       />
 
       {/* Plane 4: Instanced Dual-Mode Wet-Glass Refraction + Corner Frost Vignette */}
-      <WetGlassLayer
-        active={profile.isWet && !zenMode}
-        intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
-        tempText={tempStr}
-        conditionLabel={profile.label}
-        labOpen={labOpen}
-      />
-      <FrostGlassLayer active={isFreezing && !profile.isWet && !zenMode} intensity={0.72} />
+      <Suspense fallback={null}>
+        {profile.isWet && !zenMode && (
+          <WetGlassLayer
+            active={true}
+            intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
+            tempText={tempStr}
+            conditionLabel={profile.label}
+            labOpen={labOpen}
+          />
+        )}
+        {isFreezing && !profile.isWet && !zenMode && (
+          <FrostGlassLayer active={true} intensity={0.72} />
+        )}
+      </Suspense>
 
       {/* Plane 5: Zero-Card "Living Horizon" Optical HUD */}
       <TopOpticalBar onSelectCity={loadCity} />
@@ -317,10 +324,12 @@ export default function App() {
         daily={weatherData?.daily || []}
       />
 
-      <TopographicWave daily={weatherData?.daily || []} />
-      <SoundFaderRack />
-      <AtmosphereLabBar />
-      <SpotlightSearch onSelectCity={loadCity} />
+      <Suspense fallback={null}>
+        <TopographicWave daily={weatherData?.daily || []} />
+        <SoundFaderRack />
+        <AtmosphereLabBar />
+        <SpotlightSearch onSelectCity={loadCity} />
+      </Suspense>
 
       {/* Subtle non-blocking status/error notice */}
       {isLoading && !weatherData && (

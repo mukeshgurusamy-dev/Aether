@@ -10,7 +10,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ['react', 'react-dom', 'zustand', 'suncalc', 'd3-shape'],
+          vendor: ['react', 'react-dom', 'zustand', 'suncalc'],
         },
       },
     },

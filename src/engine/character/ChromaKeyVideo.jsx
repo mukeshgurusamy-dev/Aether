@@ -141,6 +141,7 @@ export default function ChromaKeyVideo({
   const canvasRef = useRef(null);
   const videoRef = useRef(null);
   const preloadVideoRef = useRef(null);
+  const sampleCanvasRef = useRef(null);
   const keyRef = useRef({
     cb: 0.72583,
     cr: 0.86321,
@@ -214,12 +215,15 @@ export default function ChromaKeyVideo({
     v.currentTime = 0;
 
     const startPlay = () => {
-      // Auto-sample exact background magenta pixel at (8, 8) so all 17 clips key cleanly
+      // Auto-sample exact background magenta pixel at (8, 8) using a single reused 1x1 canvas
       try {
-        const sampleCanvas = document.createElement('canvas');
-        sampleCanvas.width = 1;
-        sampleCanvas.height = 1;
-        const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        if (!sampleCanvasRef.current) {
+          const sc = document.createElement('canvas');
+          sc.width = 1;
+          sc.height = 1;
+          sampleCanvasRef.current = sc;
+        }
+        const sctx = sampleCanvasRef.current.getContext('2d', { willReadFrequently: true });
         if (sctx && v.videoWidth > 16) {
           sctx.drawImage(v, 8, 8, 1, 1, 0, 0, 1, 1);
           const d = sctx.getImageData(0, 0, 1, 1).data;
