@@ -128,9 +128,7 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
   const stateRef = useRef({ intensity, tempText, conditionLabel, labOpen });
   stateRef.current = { intensity, tempText, conditionLabel, labOpen };
 
-  const qualityTier = useNowcastStore((s) => s.qualityTier);
-  const acousticsMode = useNowcastStore((s) => s.acousticsMode);
-  const shouldMount = active && qualityTier > 0;
+  const shouldMount = active;
 
   useEffect(() => {
     if (!shouldMount) return;
@@ -222,13 +220,16 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
       fgCanvas.height = Math.max(1, Math.floor(height * scale));
       fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
 
-      // Mirror DepthHero giant temp position pixel-for-pixel
-      const fontSize = Math.round((width < 640 ? 64 : width < 1024 ? 132 : 164) * scale);
+      // Mirror DepthHero fluid clamp() temp position
+      const vw = width;
+      const vh = height;
+      const rawPx = Math.max(52, Math.min(vw * 0.14, vh * 0.17, 232));
+      const fontSize = Math.round(rawPx * scale);
       fgCtx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
       fgCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       fgCtx.textBaseline = 'top';
-      const x = (width < 640 ? 16 : 48) * scale;
-      const y = (isLab ? (width < 640 ? 104 : 112) : width < 640 ? 58 : 72) * scale;
+      const x = (vw < 640 ? 12 : vw < 1024 ? 32 : 48) * scale;
+      const y = (isLab ? (vw < 640 ? 98 : 112) : vw < 640 ? 54 : 68) * scale;
       fgCtx.fillText(txt, x, y);
 
       gl.bindTexture(gl.TEXTURE_2D, fgTex);
@@ -264,9 +265,9 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
     const resetDrop = (i, anywhere = false) => {
       dropX[i] = Math.random() * width;
       dropY[i] = anywhere ? Math.random() * height : -12 - Math.random() * 60;
-      dropR[i] = 3.8 + Math.random() * 6.4;
-      dropVy[i] = 0;
-      dropMass[i] = Math.random() * 0.9;
+      dropR[i] = (width < 640 ? 4.4 : 3.8) + Math.random() * 6.4;
+      dropVy[i] = anywhere && i % 3 === 0 ? 35 + Math.random() * 55 : 0;
+      dropMass[i] = anywhere && i % 3 === 0 ? 0.72 + Math.random() * 0.3 : Math.random() * 0.85;
       dropTrailTimer[i] = 0;
       dropSeed[i] = Math.random() * 100;
       dropAlpha[i] = anywhere ? 0.92 : 0.95;

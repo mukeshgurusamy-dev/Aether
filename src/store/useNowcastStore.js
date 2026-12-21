@@ -109,17 +109,20 @@ export const useNowcastStore = create((set, get) => ({
   setWeatherLoading: () => set({ isLoading: true, error: null }),
   setWeatherError: (error) => set({ isLoading: false, error }),
   setWeatherData: (weatherData) =>
-    set((s) => ({
-      weatherData,
-      activeCity: weatherData.city,
-      isLoading: false,
-      error: null,
-      scrubHourIndex: null,
-      activePresetId: 'live',
-      overrideHistory: null,
-      introSequenceId: s.introSequenceId + 1,
-      beat: 'beat1_intro',
-    })),
+    set((s) => {
+      const keepInitialIntro = s.weatherData === null && s.beat === 'beat1_intro';
+      return {
+        weatherData,
+        activeCity: weatherData.city,
+        isLoading: false,
+        error: null,
+        scrubHourIndex: null,
+        activePresetId: 'live',
+        overrideHistory: null,
+        introSequenceId: keepInitialIntro ? s.introSequenceId : s.introSequenceId + 1,
+        beat: keepInitialIntro ? s.beat : 'beat1_intro',
+      };
+    }),
 
   setBeat: (beat) => set({ beat }),
   replayIntro: () =>

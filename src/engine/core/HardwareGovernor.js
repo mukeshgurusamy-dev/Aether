@@ -35,10 +35,10 @@ export const QUALITY_PROFILES = {
     mapDprCap: 1.0,
     lodMaxZoomLevels: 4.5,
     lodTileRatio: 1.2,
-    particleScale: 0.45,
+    particleScale: 0.55,
     wetGlassEnabled: true,
     wetGlassDprCap: 1.0,
-    wetGlassMaxDrops: 22,
+    wetGlassMaxDrops: 38,
   },
   0: {
     tier: 0,
@@ -46,10 +46,10 @@ export const QUALITY_PROFILES = {
     mapDprCap: 0.85,
     lodMaxZoomLevels: 5.0,
     lodTileRatio: 1.0,
-    particleScale: 0.25,
-    wetGlassEnabled: false,
+    particleScale: 0.35,
+    wetGlassEnabled: true,
     wetGlassDprCap: 1.0,
-    wetGlassMaxDrops: 0,
+    wetGlassMaxDrops: 26,
   },
 };
 
