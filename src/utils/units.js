@@ -18,8 +18,10 @@ export function formatVisibility(meters, unit = 'C') {
   const km = meters / 1000;
   if (unit === 'F') {
     const mi = km * 0.621371;
+    if (mi >= 15) return '15+ mi';
     return mi >= 10 ? `${Math.round(mi)} mi` : `${mi.toFixed(1)} mi`;
   }
+  if (km >= 24) return '24+ km';
   return km >= 10 ? `${Math.round(km)} km` : `${km.toFixed(1)} km`;
 }
 

@@ -1,4 +1,5 @@
-import { ChevronUp, Compass } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronUp, Compass, X } from 'lucide-react';
 import {
   computeEpaAqi2024,
   getAqiMeta,
@@ -19,6 +20,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
   const waveOpen = useNowcastStore((s) => s.waveOpen);
   const setWaveOpen = useNowcastStore((s) => s.setWaveOpen);
   const zenMode = useNowcastStore((s) => s.zenMode);
+  const [activeMetric, setActiveMetric] = useState(null);
 
   if (zenMode || !current) return null;
 
@@ -38,113 +40,192 @@ export default function OpticalTelemetryStrip({ current, daily }) {
   const pressure = formatPressure(current.surface_pressure);
   const vis = formatVisibility(current.visibility, unit);
 
+  const pressureVal = Math.round(current.surface_pressure ?? 1013);
+  const visKm = (current.visibility ?? 15000) / 1000;
+
+  const metricDetails = {
+    feels: `Feels like ${feels} outside right now (Today's High ${hi} / Low ${lo}).`,
+    wind: `Wind blowing at ${windStr} from ${windDir}.`,
+    humidity: `${rh}% humidity — air feels ${comfort.toLowerCase()}.`,
+    uv: `UV Index ${uv} (${uvMeta.label}) — ${uv >= 6 ? 'sunscreen & sunglasses recommended' : uv >= 3 ? 'moderate sun protection advised' : 'minimal sun risk'}.`,
+    aqi: `Air Quality Index ${aqiVal ?? '--'} (${aqiMeta.label}) — ${(aqiVal ?? 0) <= 50 ? 'clean, healthy air' : (aqiVal ?? 0) <= 100 ? 'acceptable air quality' : 'sensitive groups should limit outdoor exertion'}.`,
+    pressure: `Air Pressure ${pressure} — ${pressureVal >= 1018 ? 'high pressure (calm, clear weather)' : pressureVal <= 1005 ? 'low pressure (clouds or rain more likely)' : 'normal steady atmospheric pressure'}.`,
+    vis: `Visibility ${vis} — ${visKm >= 10 ? 'crystal clear view with no fog or haze' : visKm >= 3 ? 'light haze or mist in the distance' : 'reduced visibility due to fog, rain, or haze'}.`,
+  };
+
+  const toggleMetric = (key) => setActiveMetric((prev) => (prev === key ? null : key));
+
   return (
     <footer className="fixed bottom-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 pointer-events-auto">
-      <div className="max-w-[2200px] mx-auto border-t border-white/18 pt-2 sm:pt-2.5 flex items-center justify-between gap-3 sm:gap-4 optical-text-shadow">
-        <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-3 sm:gap-6 text-[11px] sm:text-xs 2xl:text-sm font-mono-optical whitespace-nowrap">
-          {/* Feels & High/Low */}
-          <div className="flex items-center gap-2">
-            <span className="text-white/55">FEELS</span>
-            <span className="text-white font-medium">{feels}</span>
-            <span className="text-white/45">
-              H {hi} / L {lo}
-            </span>
+      <div className="max-w-[2200px] mx-auto relative">
+        {activeMetric && metricDetails[activeMetric] && (
+          <div className="mb-2 px-3 py-1.5 rounded-full bg-[#070b14]/80 border border-white/20 text-[11px] sm:text-xs text-white/90 inline-flex items-center gap-2 max-w-full animate-optical-bloom optical-text-shadow">
+            <span className="truncate">{metricDetails[activeMetric]}</span>
+            <button
+              type="button"
+              onClick={() => setActiveMetric(null)}
+              className="text-white/60 hover:text-white shrink-0 cursor-pointer"
+              aria-label="Close metric explanation"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
+        )}
 
-          <span className="h-3 w-[1px] bg-white/20" />
+        <div className="border-t border-white/18 pt-2 sm:pt-2.5 flex items-center justify-between gap-3 sm:gap-4 optical-text-shadow">
+          <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-3 sm:gap-5 text-[11px] sm:text-xs 2xl:text-sm font-mono-optical whitespace-nowrap">
+            {/* Feels & High/Low */}
+            <button
+              type="button"
+              onClick={() => toggleMetric('feels')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'feels' ? 'text-sky-300' : ''}`}
+              title="Tap to explain Feels Like & High/Low"
+            >
+              <span className="text-white/55">FEELS LIKE</span>
+              <span className="text-white font-medium">{feels}</span>
+              <span className="text-white/50">
+                High {hi} / Low {lo}
+              </span>
+            </button>
 
-          {/* Animated Compass Wind Needle */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-white/55">WIND</span>
-            <Compass
-              className="w-3.5 h-3.5 text-sky-300 transition-transform duration-500"
-              style={{ transform: `rotate(${(current.wind_direction_10m ?? 0) + 180}deg)` }}
-            />
-            <span className="text-white font-medium">
-              {windDir} {windStr}
-            </span>
-          </div>
+            <span className="h-3 w-[1px] bg-white/20 shrink-0" />
 
-          <span className="h-3 w-[1px] bg-white/20" />
+            {/* Animated Compass Wind Needle */}
+            <button
+              type="button"
+              onClick={() => toggleMetric('wind')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'wind' ? 'text-sky-300' : ''}`}
+              title="Tap to explain Wind"
+            >
+              <span className="text-white/55">WIND</span>
+              <Compass
+                className="w-3.5 h-3.5 text-sky-300 transition-transform duration-500"
+                style={{ transform: `rotate(${(current.wind_direction_10m ?? 0) + 180}deg)` }}
+              />
+              <span className="text-white font-medium">
+                {windDir} {windStr}
+              </span>
+            </button>
 
-          {/* Breathing Humidity Filament */}
-          <div className="flex items-center gap-2">
-            <span className="text-white/55">HUMIDITY</span>
-            <span className="inline-flex items-end w-1 h-3 bg-white/20 rounded-full overflow-hidden">
-              <span className="w-full bg-sky-300" style={{ height: `${Math.max(10, rh)}%` }} />
-            </span>
-            <span className="text-white font-medium">
-              {rh}% <span className="text-white/55 font-normal">{comfort}</span>
-            </span>
-          </div>
+            <span className="h-3 w-[1px] bg-white/20 shrink-0" />
 
-          <span className="h-3 w-[1px] bg-white/20" />
+            {/* Breathing Humidity Filament */}
+            <button
+              type="button"
+              onClick={() => toggleMetric('humidity')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'humidity' ? 'text-sky-300' : ''}`}
+              title="Tap to explain Humidity"
+            >
+              <span className="text-white/55">HUMIDITY</span>
+              <span className="inline-flex items-end w-1 h-3 bg-white/20 rounded-full overflow-hidden">
+                <span className="w-full bg-sky-300" style={{ height: `${Math.max(10, rh)}%` }} />
+              </span>
+              <span className="text-white font-medium">
+                {rh}% <span className="text-white/55 font-normal">{comfort}</span>
+              </span>
+            </button>
 
-          {/* UV Spectral Dots */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-white/55">UV</span>
-            <span className="inline-flex gap-0.5">
-              {[1, 2, 3, 4].map((lvl) => (
-                <span
-                  key={lvl}
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    backgroundColor: lvl <= uvMeta.level ? uvMeta.color : 'rgba(255,255,255,0.2)',
-                  }}
-                />
-              ))}
-            </span>
-            <span className="text-white font-medium">
-              {uv} <span className="text-white/55 font-normal">{uvMeta.label}</span>
-            </span>
-          </div>
+            <span className="h-3 w-[1px] bg-white/20 shrink-0" />
 
-          <span className="h-3 w-[1px] bg-white/20" />
+            {/* UV Spectral Dots */}
+            <button
+              type="button"
+              onClick={() => toggleMetric('uv')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'uv' ? 'text-sky-300' : ''}`}
+              title="Tap to explain UV Index"
+            >
+              <span className="text-white/55">UV</span>
+              <span className="inline-flex gap-0.5">
+                {[1, 2, 3, 4].map((lvl) => (
+                  <span
+                    key={lvl}
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{
+                      backgroundColor: lvl <= uvMeta.level ? uvMeta.color : 'rgba(255,255,255,0.2)',
+                    }}
+                  />
+                ))}
+              </span>
+              <span className="text-white font-medium">
+                {uv} <span className="text-white/55 font-normal">{uvMeta.label}</span>
+              </span>
+            </button>
 
-          {/* US AQI Spectral Dots */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-white/55">AQI</span>
-            <span className="inline-flex gap-0.5">
-              {[1, 2, 3, 4].map((lvl) => (
-                <span
-                  key={lvl}
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    backgroundColor: lvl <= aqiMeta.level ? aqiMeta.color : 'rgba(255,255,255,0.2)',
-                  }}
-                />
-              ))}
-            </span>
-            <span className="text-white font-medium">
-              {aqiVal ?? '--'} <span className="text-white/55 font-normal">{aqiMeta.label}</span>
-            </span>
-          </div>
+            <span className="h-3 w-[1px] bg-white/20 shrink-0" />
 
-          <span className="hidden lg:inline h-3 w-[1px] bg-white/20" />
+            {/* US AQI Spectral Dots */}
+            <button
+              type="button"
+              onClick={() => toggleMetric('aqi')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'aqi' ? 'text-sky-300' : ''}`}
+              title="Tap to explain Air Quality"
+            >
+              <span className="text-white/55">AIR QUALITY</span>
+              <span className="inline-flex gap-0.5">
+                {[1, 2, 3, 4].map((lvl) => (
+                  <span
+                    key={lvl}
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{
+                      backgroundColor: lvl <= aqiMeta.level ? aqiMeta.color : 'rgba(255,255,255,0.2)',
+                    }}
+                  />
+                ))}
+              </span>
+              <span className="text-white font-medium">
+                {aqiVal ?? '--'} <span className="text-white/55 font-normal">{aqiMeta.label}</span>
+              </span>
+            </button>
 
-          {/* Pressure & Visibility */}
-          <div className="hidden lg:flex items-center gap-3 text-white/75">
-            <span>{pressure}</span>
-            <span>VIS {vis}</span>
+            <span className="h-3 w-[1px] bg-white/20 shrink-0" />
+
+            {/* Pressure & Visibility (tappable & visible on all screen sizes via horizontal scroll!) */}
+            <button
+              type="button"
+              onClick={() => toggleMetric('pressure')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'pressure' ? 'text-sky-300' : 'text-white/80 hover:text-white'}`}
+              title="Tap to explain Air Pressure"
+            >
+              <span className="text-white/55">PRESSURE</span>
+              <span className="font-medium text-white">{pressure}</span>
+            </button>
+
+            <span className="h-3 w-[1px] bg-white/20 shrink-0" />
+
+            <button
+              type="button"
+              onClick={() => toggleMetric('vis')}
+              className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'vis' ? 'text-sky-300' : 'text-white/80 hover:text-white'}`}
+              title="Tap to explain Visibility"
+            >
+              <span className="text-white/55">VISIBILITY</span>
+              <span className="font-medium text-white">{vis}</span>
+            </button>
+
             {wetBulb >= 27 && (
-              <span className="text-amber-300">WB {Math.round(wetBulb)}°C</span>
+              <>
+                <span className="h-3 w-[1px] bg-white/20 shrink-0" />
+                <span className="text-amber-300" title="Wet-Bulb Heat Stress Temperature">
+                  HEAT STRESS {Math.round(wetBulb)}°C
+                </span>
+              </>
             )}
           </div>
-        </div>
 
-        {/* 7-Day Forecast Toggle */}
-        <button
-          type="button"
-          onClick={() => setWaveOpen(!waveOpen)}
-          className={`flex items-center gap-1 font-mono-optical text-[11px] sm:text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
-            waveOpen ? 'text-sky-300' : 'text-white/80 hover:text-white'
-          }`}
-          title="Open 7-Day Weather Forecast"
-        >
-          <span className="sm:hidden">7D FORECAST</span>
-          <span className="hidden sm:inline">7-DAY FORECAST</span>
-          <ChevronUp className={`w-3.5 h-3.5 transition-transform ${waveOpen ? 'rotate-180' : ''}`} />
-        </button>
+          {/* 7-Day Forecast Toggle */}
+          <button
+            type="button"
+            onClick={() => setWaveOpen(!waveOpen)}
+            className={`flex items-center gap-1 font-mono-optical text-[11px] sm:text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
+              waveOpen ? 'text-sky-300' : 'text-white/80 hover:text-white'
+            }`}
+            title="Open 7-Day Weather Forecast"
+          >
+            <span className="sm:hidden">7D FORECAST</span>
+            <span className="hidden sm:inline">7-DAY FORECAST</span>
+            <ChevronUp className={`w-3.5 h-3.5 transition-transform ${waveOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
       </div>
     </footer>
   );
