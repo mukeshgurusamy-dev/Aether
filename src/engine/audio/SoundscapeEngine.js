@@ -139,7 +139,7 @@ class SoundscapeEngine {
       }
       const now = this.ctx.currentTime;
       cancelAndHold(this.masterGain.gain, now);
-      this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.65), now + 1.1);
+      this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.65), now + 0.25);
       this.syncGraphs();
     } else if (this.ctx) {
       const now = this.ctx.currentTime;
@@ -444,7 +444,12 @@ class SoundscapeEngine {
   }
 
   playSceneFoley(category = 'clear') {
-    if (!this.ctx || !this.isEnabled || this.ctx.state !== 'running' || !this.whiteBuffer) return;
+    if (!this.ctx || !this.isEnabled || !this.whiteBuffer) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().then(() => this.playSceneFoley(category)).catch(() => {});
+      return;
+    }
+    if (this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     if (category === 'rain' || category === 'sunshower' || category === 'storm') {
@@ -519,12 +524,12 @@ class SoundscapeEngine {
       heelLp.Q.value = 0.7;
       const heelGain = this.ctx.createGain();
       heelGain.gain.setValueAtTime(0.0001, t0);
-      heelGain.gain.linearRampToValueAtTime(0.085, t0 + 0.008);
-      heelGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+      heelGain.gain.linearRampToValueAtTime(0.24, t0 + 0.008);
+      heelGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.065);
       heel.connect(heelLp);
       heelLp.connect(heelGain);
       heelGain.connect(this.windowFilter);
-      heel.start(t0, offsetA, 0.065);
+      heel.start(t0, offsetA, 0.075);
 
       // Phase 2: Toe roll / surface texture (+32ms after heel strike)
       const tToe = t0 + 0.032;
@@ -537,10 +542,10 @@ class SoundscapeEngine {
         (Math.random() - 0.5) * 140;
       toeBp.Q.value = category === 'snow' ? 1.5 : 0.9;
       const toeGain = this.ctx.createGain();
-      const peak = category === 'snow' ? 0.055 : category === 'rain' || category === 'storm' ? 0.045 : 0.032;
+      const peak = category === 'snow' ? 0.14 : category === 'rain' || category === 'storm' ? 0.12 : 0.095;
       toeGain.gain.setValueAtTime(0.0001, tToe);
       toeGain.gain.linearRampToValueAtTime(peak, tToe + 0.014);
-      toeGain.gain.exponentialRampToValueAtTime(0.0001, tToe + (category === 'snow' ? 0.11 : 0.075));
+      toeGain.gain.exponentialRampToValueAtTime(0.0001, tToe + (category === 'snow' ? 0.12 : 0.085));
       toe.connect(toeBp);
       toeBp.connect(toeGain);
       toeGain.connect(this.windowFilter);

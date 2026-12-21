@@ -48,7 +48,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   } else {
     activeSrc = CHARACTER_CLIPS.wave;
     preloadSrc = null;
-    holdLastFrame = true;
+    holdLastFrame = false;
   }
 
   useEffect(() => {
@@ -222,7 +222,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
           <ChromaKeyVideo
             src={activeSrc}
             preloadSrc={preloadSrc}
-            loop={beat === 'beat2_run'}
+            loop={beat !== 'beat1_intro'}
             holdLastFrame={holdLastFrame}
             ambientTint={ambientTint}
             tintStrength={0.12}
