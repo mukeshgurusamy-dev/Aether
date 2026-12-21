@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RotateCw, Volume2 } from 'lucide-react';
 import ChromaKeyVideo from './ChromaKeyVideo.jsx';
 import { CHARACTER_CLIPS } from '../../services/wmoCodes.js';
 import { frameScheduler } from '../core/FrameScheduler.js';
@@ -23,6 +23,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   const setBeat = useNowcastStore((s) => s.setBeat);
   const replayIntro = useNowcastStore((s) => s.replayIntro);
   const skipToIdle = useNowcastStore((s) => s.skipToIdle);
+  const [soundPrompt, setSoundPrompt] = useState(false);
 
   const stageRef = useRef(null);
   const shadowRef = useRef(null);
@@ -222,6 +223,12 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
             loop={beat !== 'beat1_intro'}
             holdLastFrame={holdLastFrame}
             unmuteAudio={beat === 'beat1_intro' && audioEnabled}
+            tryUnmuteOnStart={beat === 'beat1_intro'}
+            onAutoplayFallback={() => {
+              if (!useNowcastStore.getState().audioEnabled) {
+                setSoundPrompt(true);
+              }
+            }}
             ambientTint={ambientTint}
             tintStrength={0.12}
             onTimeUpdate={handleTimeUpdate}
@@ -234,6 +241,19 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       {/* Subtle corner Time-Travel + Replay / Skip control */}
       {!zenMode && (
         <div className="fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 z-35 flex items-center gap-2 pointer-events-auto">
+          {soundPrompt && !audioEnabled && (
+            <button
+              type="button"
+              onClick={() => {
+                setSoundPrompt(false);
+                replayIntro();
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 2xl:px-3.5 2xl:py-1.5 rounded-full bg-sky-400/20 border border-sky-300/45 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-wider text-sky-200 hover:bg-sky-400/30 transition-colors cursor-pointer optical-text-shadow"
+            >
+              <Volume2 className="w-3 h-3" />
+              <span>Tap for Sound</span>
+            </button>
+          )}
           {(isScrubbing || activePresetId !== 'live') && (
             <span className="px-2.5 py-1 rounded-full bg-[#070b14]/50 border border-white/15 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest text-amber-200/90 optical-text-shadow">
               {previewTimeLabel ? `${previewTimeLabel} · ` : ''}

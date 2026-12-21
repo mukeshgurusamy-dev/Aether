@@ -130,6 +130,8 @@ export default function ChromaKeyVideo({
   loop = false,
   holdLastFrame = false,
   unmuteAudio = false,
+  tryUnmuteOnStart = false,
+  onAutoplayFallback,
   playbackRate = 1.0,
   ambientTint = '#ffffff',
   tintStrength = 0.12,
@@ -205,9 +207,10 @@ export default function ChromaKeyVideo({
       g: 0.16471,
       b: 0.79608,
     };
+    const tryUnmute = Boolean(tryUnmuteOnStart || unmuteAudio);
     v.pause();
     v.src = src;
-    v.muted = !unmuteAudio;
+    v.muted = !tryUnmute;
     v.volume = 0.55;
     v.playsInline = true;
     v.loop = Boolean(loop && !meta.loopEnd);
@@ -243,7 +246,16 @@ export default function ChromaKeyVideo({
       } catch {
         // ignore cross-origin/read errors
       }
-      v.play().catch(() => {});
+      const p = v.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (!v.muted) {
+            v.muted = true;
+            onAutoplayFallback?.();
+            v.play().catch(() => {});
+          }
+        });
+      }
     };
     if (v.readyState >= 2) {
       startPlay();
@@ -276,9 +288,13 @@ export default function ChromaKeyVideo({
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    v.muted = !unmuteAudio;
-    v.volume = 0.55;
-  }, [unmuteAudio]);
+    if (unmuteAudio) {
+      v.muted = false;
+      v.volume = 0.55;
+    } else if (!tryUnmuteOnStart) {
+      v.muted = true;
+    }
+  }, [unmuteAudio, tryUnmuteOnStart]);
 
   // Update playback rate dynamically (zero foot-sliding in Beat 5)
   useEffect(() => {
