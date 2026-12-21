@@ -132,16 +132,16 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       const charW = (charH * 16) / 9;
       const groundY = mobile ? h * 0.74 : h * 0.79;
 
-      let centerX = w * 0.26;
+      let centerX = w * 0.14;
+      const startX = mobile ? w * 0.18 : w * 0.14;
+      const endX = mobile ? w * 0.78 : w * 0.84;
       if (curBeat === 'beat1_intro') {
-        centerX = mobile ? w * 0.34 : w * 0.26;
+        centerX = startX;
       } else if (curBeat === 'beat2_run') {
-        const elapsed = Math.min(1, (now - runStartRef.current) / 4200);
-        const startX = mobile ? w * 0.34 : w * 0.26;
-        const endX = mobile ? w * 0.56 : w * 0.68;
+        const elapsed = Math.min(1, Math.max(0, (now - runStartRef.current) / 4600));
         centerX = startX + (endX - startX) * elapsed;
       } else {
-        centerX = mobile ? w * 0.56 : w * 0.68;
+        centerX = endX;
       }
 
       runtime.charGroundX = centerX;
@@ -184,7 +184,6 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
 
   const handleEnded = useCallback(() => {
     if (beat === 'beat1_intro') setBeat('beat2_run');
-    else if (beat === 'beat2_run') setBeat('beat3_wave');
     else if (beat === 'beat3_wave') setBeat('beat4_idle');
   }, [beat, setBeat]);
 
@@ -228,6 +227,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
           <ChromaKeyVideo
             src={activeSrc}
             preloadSrc={preloadSrc}
+            loop={beat === 'beat2_run'}
             holdLastFrame={holdLastFrame}
             ambientTint={ambientTint}
             tintStrength={0.12}

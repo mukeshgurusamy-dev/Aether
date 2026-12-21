@@ -135,6 +135,13 @@ export default function ChromaKeyVideo({
   const canvasRef = useRef(null);
   const videoRef = useRef(null);
   const preloadVideoRef = useRef(null);
+  const keyRef = useRef({
+    cb: 0.72583,
+    cr: 0.86321,
+    r: 0.94902,
+    g: 0.16471,
+    b: 0.79608,
+  });
   const propsRef = useRef({
     src,
     flipX,
@@ -192,6 +199,31 @@ export default function ChromaKeyVideo({
     v.currentTime = 0;
 
     const startPlay = () => {
+      // Auto-sample exact background magenta pixel at (4, 4) so all 17 clips key cleanly
+      try {
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = 1;
+        sampleCanvas.height = 1;
+        const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        if (sctx && v.videoWidth > 8) {
+          sctx.drawImage(v, 4, 4, 1, 1, 0, 0, 1, 1);
+          const d = sctx.getImageData(0, 0, 1, 1).data;
+          if (d[0] > d[1] + 35 && d[2] > d[1] + 18) {
+            const r = d[0] / 255;
+            const g = d[1] / 255;
+            const b = d[2] / 255;
+            keyRef.current = {
+              r,
+              g,
+              b,
+              cb: -0.114572 * r - 0.385428 * g + 0.5 * b + 0.5,
+              cr: 0.5 * r - 0.454153 * g - 0.045847 * b + 0.5,
+            };
+          }
+        }
+      } catch {
+        // ignore cross-origin/read errors
+      }
       v.play().catch(() => {});
     };
     if (v.readyState >= 2) {
@@ -349,11 +381,11 @@ export default function ChromaKeyVideo({
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.uniform1i(loc.uVideo, 0);
-        // Verified ITU-R BT.709 CbCr for #F22ACB (rgb 242, 42, 203)
-        gl.uniform2f(loc.uKeyCbCr, 0.72583, 0.86321);
-        gl.uniform3f(loc.uKeyRgb, 0.94902, 0.16471, 0.79608);
-        gl.uniform1f(loc.uSimilarity, 0.17);
-        gl.uniform1f(loc.uSmoothness, 0.09);
+        const k = keyRef.current;
+        gl.uniform2f(loc.uKeyCbCr, k.cb, k.cr);
+        gl.uniform3f(loc.uKeyRgb, k.r, k.g, k.b);
+        gl.uniform1f(loc.uSimilarity, 0.185);
+        gl.uniform1f(loc.uSmoothness, 0.095);
         gl.uniform1f(loc.uFloorCrop, meta.floorCrop ?? 0.99);
         gl.uniform1f(loc.uGlowFeather, meta.hasGlowFeather ? 1.0 : 0.0);
         gl.uniform1f(loc.uFlashBoost, meta.isFlashSync ? runtime.lightningFlash : 0.0);
