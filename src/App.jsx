@@ -62,8 +62,8 @@ export default function App() {
     // First-gesture Web Audio unlock so scene SFX & ambient soundscapes work automatically
     const unlockAudio = () => {
       const state = useNowcastStore.getState();
-      if (!state.soundEnabled) {
-        state.setSoundEnabled(true);
+      if (!state.audioEnabled) {
+        state.setAudioEnabled(true);
         soundscape.setEnabled(true);
       }
     };
