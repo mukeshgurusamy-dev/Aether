@@ -208,34 +208,45 @@ export default function WeatherLayer({ current, profile, activeCity }) {
         ctx.globalAlpha = 1;
       }
 
-      // 2. Birkeland Aurora Borealis (exact 427.8 -> 557.7 -> 630.0 nm spectral lines)
+      // 2. Birkeland Aurora Borealis — Soft Vertical Magnetic Curtains (427.8 -> 557.7 -> 630.0 nm)
       if (prof.isAurora) {
-        const ribbons = 3;
-        for (let r = 0; r < ribbons; r++) {
-          const baseY = height * (0.14 + r * 0.055);
-          const steps = 28;
-          ctx.save();
-          ctx.beginPath();
-          for (let s = 0; s <= steps; s++) {
-            const x = (s / steps) * width;
-            const wave =
-              Math.sin(x * 0.0045 + timeSec * (0.28 + r * 0.08) + r * 1.8) * 32 +
-              Math.sin(x * 0.011 - timeSec * 0.22 + r) * 14;
-            if (s === 0) ctx.moveTo(x, baseY + wave);
-            else ctx.lineTo(x, baseY + wave);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const colStep = gov.tier <= 1 ? 14 : 9;
+        for (let r = 0; r < 2; r++) {
+          const baseY = height * (0.29 + r * 0.07);
+          const amp = height * (0.045 + r * 0.015);
+          const rayHBase = height * (0.22 - r * 0.04);
+
+          for (let x = 0; x <= width; x += colStep) {
+            const u = x / Math.max(1, width);
+            const curveY =
+              baseY +
+              Math.sin(u * 3.4 + timeSec * (0.14 + r * 0.05) + r * 1.6) * amp +
+              Math.cos(u * 6.2 - timeSec * 0.11 + r) * (amp * 0.35);
+
+            // Soft shimmering curtain intensity along the arc
+            const shimmer =
+              0.42 +
+              0.38 * Math.sin(u * 14 + timeSec * 0.85 + r * 2.1) +
+              0.2 * Math.sin(u * 29 - timeSec * 1.3 + r);
+            const intensity = Math.max(0, Math.min(1, shimmer)) * (r === 0 ? 0.13 : 0.085);
+            if (intensity < 0.015) continue;
+
+            const rayH = rayHBase * (0.72 + 0.35 * Math.sin(u * 9 + timeSec * 0.5 + r));
+            const topY = curveY - rayH;
+            const g = ctx.createLinearGradient(0, topY, 0, curveY + 18);
+            g.addColorStop(0, 'rgba(180, 70, 140, 0)');
+            g.addColorStop(0.28, `rgba(140, 78, 210, ${(intensity * 0.45).toFixed(3)})`);
+            g.addColorStop(0.65, `rgba(48, 224, 154, ${intensity.toFixed(3)})`);
+            g.addColorStop(0.9, `rgba(74, 175, 255, ${(intensity * 0.65).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(74, 175, 255, 0)');
+
+            ctx.fillStyle = g;
+            ctx.fillRect(x, topY, colStep + 2, rayH + 18);
           }
-          const grad = ctx.createLinearGradient(0, baseY - 120, 0, baseY + 95);
-          grad.addColorStop(0, 'rgba(220, 56, 86, 0.0)'); // 630.0nm crimson crown fade
-          grad.addColorStop(0.28, 'rgba(220, 56, 86, 0.14)');
-          grad.addColorStop(0.58, 'rgba(52, 232, 146, 0.28)'); // 557.7nm emerald core
-          grad.addColorStop(0.84, 'rgba(92, 128, 255, 0.22)'); // 427.8nm N2+ lower fringe
-          grad.addColorStop(1, 'rgba(92, 128, 255, 0.0)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 110 - r * 16;
-          ctx.lineCap = 'round';
-          ctx.stroke();
-          ctx.restore();
         }
+        ctx.restore();
       }
 
       // 3. Soft Volumetric Cloud Strata (Beer-Powder inspired silver-lined puffs)
