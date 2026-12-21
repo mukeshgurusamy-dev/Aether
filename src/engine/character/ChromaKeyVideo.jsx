@@ -207,7 +207,7 @@ export default function ChromaKeyVideo({
     v.pause();
     v.src = src;
     v.muted = !unmuteAudio;
-    v.volume = 0.85;
+    v.volume = 0.28;
     v.playsInline = true;
     v.loop = Boolean(loop && !meta.loopEnd);
     v.playbackRate = propsRef.current.playbackRate || 1.0;
@@ -273,7 +273,7 @@ export default function ChromaKeyVideo({
     const v = videoRef.current;
     if (!v) return;
     v.muted = !unmuteAudio;
-    v.volume = 0.85;
+    v.volume = 0.28;
   }, [unmuteAudio]);
 
   // Update playback rate dynamically (zero foot-sliding in Beat 5)
