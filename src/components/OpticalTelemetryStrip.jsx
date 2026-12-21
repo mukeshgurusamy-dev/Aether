@@ -39,9 +39,9 @@ export default function OpticalTelemetryStrip({ current, daily }) {
   const vis = formatVisibility(current.visibility, unit);
 
   return (
-    <footer className="fixed bottom-0 inset-x-0 z-40 px-4 sm:px-8 pb-3 pt-2 pointer-events-auto">
-      <div className="max-w-[1440px] mx-auto border-t border-white/18 pt-2.5 flex items-center justify-between gap-4 optical-text-shadow">
-        <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-4 sm:gap-6 text-[11px] sm:text-xs font-mono-optical whitespace-nowrap">
+    <footer className="fixed bottom-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 pointer-events-auto">
+      <div className="max-w-[2200px] mx-auto border-t border-white/18 pt-2 sm:pt-2.5 flex items-center justify-between gap-3 sm:gap-4 optical-text-shadow">
+        <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-3 sm:gap-6 text-[11px] sm:text-xs 2xl:text-sm font-mono-optical whitespace-nowrap">
           {/* Feels & High/Low */}
           <div className="flex items-center gap-2">
             <span className="text-white/55">FEELS</span>

@@ -20,12 +20,14 @@ body,
 #root {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
   background: #070b14;
   font-family: var(--font-sans);
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 .font-display {
