@@ -129,6 +129,7 @@ export default function ChromaKeyVideo({
   flipX = false,
   loop = false,
   holdLastFrame = false,
+  unmuteAudio = false,
   playbackRate = 1.0,
   ambientTint = '#ffffff',
   tintStrength = 0.12,
@@ -205,7 +206,8 @@ export default function ChromaKeyVideo({
     };
     v.pause();
     v.src = src;
-    v.muted = true;
+    v.muted = !unmuteAudio;
+    v.volume = 0.85;
     v.playsInline = true;
     v.loop = Boolean(loop && !meta.loopEnd);
     v.playbackRate = propsRef.current.playbackRate || 1.0;
@@ -265,6 +267,14 @@ export default function ChromaKeyVideo({
       v.removeEventListener('ended', handleEnded);
     };
   }, [src, loop]);
+
+  // Live sync video audio mute state (for Beat 1 window-break video audio!)
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !unmuteAudio;
+    v.volume = 0.85;
+  }, [unmuteAudio]);
 
   // Update playback rate dynamically (zero foot-sliding in Beat 5)
   useEffect(() => {

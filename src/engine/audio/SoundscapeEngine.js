@@ -31,6 +31,9 @@ class SoundscapeEngine {
 
     this.whiteBuffer = null;
     this.pinkBuffer = null;
+    this.walkingPackBuffer = null;
+    this.walkingPackLoading = false;
+    this.activeWalkSrc = null;
 
     // Active sub-graph nodes (disconnected when silent to avoid C++ biquad/denormal stalls)
     this.rainConnected = false;
@@ -86,7 +89,34 @@ class SoundscapeEngine {
     this.analyser.connect(this.ctx.destination);
 
     this.bakeNoiseBuffers();
+    this.loadWalkingPack();
     document.addEventListener('visibilitychange', this.boundVisibility);
+  }
+
+  async loadWalkingPack() {
+    if (!this.ctx || this.walkingPackBuffer || this.walkingPackLoading) return;
+    this.walkingPackLoading = true;
+    try {
+      const res = await fetch('/audio/walking_pack.mp3');
+      if (!res.ok) return;
+      const arr = await res.arrayBuffer();
+      this.walkingPackBuffer = await this.ctx.decodeAudioData(arr);
+    } catch {
+      // fallback to synthesized pink-noise steps if offline
+    } finally {
+      this.walkingPackLoading = false;
+    }
+  }
+
+  stopWalkingFoley() {
+    if (this.activeWalkSrc) {
+      try {
+        this.activeWalkSrc.stop();
+      } catch {
+        // ignore already stopped
+      }
+      this.activeWalkSrc = null;
+    }
   }
 
   bakeNoiseBuffers() {
@@ -142,6 +172,7 @@ class SoundscapeEngine {
       this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.65), now + 0.25);
       this.syncGraphs();
     } else if (this.ctx) {
+      this.stopWalkingFoley();
       const now = this.ctx.currentTime;
       cancelAndHold(this.masterGain.gain, now);
       this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.5);
@@ -431,6 +462,7 @@ class SoundscapeEngine {
   }
 
   playSkidStop() {
+    this.stopWalkingFoley();
     if (!this.ctx || !this.isEnabled || this.ctx.state !== 'running' || !this.whiteBuffer) return;
     const now = this.ctx.currentTime;
 
@@ -514,22 +546,49 @@ class SoundscapeEngine {
     }
 
     if (category === 'lantern' || category === 'aurora' || category === 'night') {
-      // Warm night chime + cricket pulse
+      // Calm night chime + quiet walking steps
       const osc = this.ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(category === 'aurora' ? 660 : 520, now);
       osc.frequency.exponentialRampToValueAtTime(category === 'aurora' ? 880 : 640, now + 0.28);
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.06, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      g.gain.setValueAtTime(0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
       osc.connect(g);
       g.connect(this.windowFilter);
       osc.start(now);
-      osc.stop(now + 0.45);
+      osc.stop(now + 0.42);
+    }
+
+    // Play the real recorded walking audio track sliced by weather surface!
+    this.stopWalkingFoley();
+    if (this.walkingPackBuffer) {
+      const dur = 4.6;
+      // Track 1 (2.0s): crisp pavement/gravel | Track 2 (30.0s): wet/heavy | Track 3 (65.5s): snow crunch
+      let offset = 2.0;
+      let vol = 0.72;
+      if (category === 'snow' || category === 'hail') {
+        offset = 65.5;
+        vol = 0.78;
+      } else if (category === 'rain' || category === 'storm' || category === 'sunshower') {
+        offset = 30.0;
+        vol = 0.78;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.walkingPackBuffer;
+      const wg = this.ctx.createGain();
+      wg.gain.setValueAtTime(0.0001, now);
+      wg.gain.linearRampToValueAtTime(vol, now + 0.12);
+      wg.gain.setValueAtTime(vol, now + dur - 0.35);
+      wg.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(wg);
+      wg.connect(this.windowFilter);
+      src.start(now, offset, dur);
+      this.activeWalkSrc = src;
       return;
     }
 
-    // Natural two-phase pink-noise heel-toe footsteps (zero robotic sine boops!)
+    // Fallback pink-noise steps while walking_pack.mp3 finishes decoding
     const stepCount = 8;
     const stride = category === 'rain' || category === 'storm' || category === 'hail' ? 0.36 : 0.46;
     const buf = this.pinkBuffer || this.whiteBuffer;

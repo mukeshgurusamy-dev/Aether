@@ -19,6 +19,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   const scrubHourIndex = useNowcastStore((s) => s.scrubHourIndex);
   const activePresetId = useNowcastStore((s) => s.activePresetId);
   const zenMode = useNowcastStore((s) => s.zenMode);
+  const audioEnabled = useNowcastStore((s) => s.audioEnabled);
   const setBeat = useNowcastStore((s) => s.setBeat);
   const replayIntro = useNowcastStore((s) => s.replayIntro);
   const skipToIdle = useNowcastStore((s) => s.skipToIdle);
@@ -167,15 +168,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     return () => unsub();
   }, []);
 
-  const handleTimeUpdate = useCallback(
-    (timeSec) => {
-      if (beat === 'beat1_intro' && !shatterFiredRef.current && timeSec >= 0.12) {
-        shatterFiredRef.current = true;
-        runtime.onGlassShatter?.();
-      }
-    },
-    [beat]
-  );
+  const handleTimeUpdate = useCallback(() => {}, []);
 
   const handleEnded = useCallback(() => {
     if (beat === 'beat1_intro') setBeat('beat2_run');
@@ -224,6 +217,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
             preloadSrc={preloadSrc}
             loop={beat !== 'beat1_intro'}
             holdLastFrame={holdLastFrame}
+            unmuteAudio={beat === 'beat1_intro' && audioEnabled}
             ambientTint={ambientTint}
             tintStrength={0.12}
             onTimeUpdate={handleTimeUpdate}
