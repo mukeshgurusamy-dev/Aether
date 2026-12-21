@@ -22,8 +22,8 @@ export default function AtmosphereLabBar() {
       role="dialog"
       aria-label="Atmosphere Lab weather simulator"
     >
-      <div className="pointer-events-auto max-w-[94vw] flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-1.5 rounded-full bg-[#070b14]/90 border border-white/20">
-        <span className="text-[10px] font-mono-optical uppercase tracking-widest text-sky-300 pl-1 pr-1.5 shrink-0">
+      <div className="pointer-events-auto max-w-[94vw] flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/15 optical-text-shadow">
+        <span className="text-[10px] font-mono-optical uppercase tracking-widest text-sky-200 pl-1 pr-1.5 shrink-0">
           Lab
         </span>
         {ATMOSPHERE_PRESETS.map((p) => {
@@ -35,8 +35,8 @@ export default function AtmosphereLabBar() {
               onClick={() => applyPreset(p.id)}
               className={`px-2.5 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active
-                  ? 'bg-white text-[#070b14] font-semibold'
-                  : 'text-white/75 hover:text-white hover:bg-white/10'
+                  ? 'bg-white/25 text-white border border-white/45 font-semibold'
+                  : 'bg-transparent text-white/85 border border-transparent hover:text-white hover:bg-white/10 hover:border-white/20'
               }`}
             >
               {p.label}
@@ -46,7 +46,7 @@ export default function AtmosphereLabBar() {
         <button
           type="button"
           onClick={() => setLabOpen(false)}
-          className="text-white/60 hover:text-white p-1 shrink-0 cursor-pointer"
+          className="text-white/75 hover:text-white p-1 shrink-0 cursor-pointer"
           aria-label="Close Atmosphere Lab"
         >
           <X className="w-3.5 h-3.5" />
