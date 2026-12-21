@@ -4,12 +4,31 @@ import { DEFAULT_CITY, SUGGESTED_CITIES } from '../services/weatherApi.js';
 const PINNED_KEY = 'nowcast_pinned_cities_v2';
 const UNIT_KEY = 'nowcast_temp_unit_v2';
 
+function isValidCity(c) {
+  return (
+    c &&
+    typeof c === 'object' &&
+    typeof c.name === 'string' &&
+    c.name.trim().length > 0 &&
+    c.name.length <= 80 &&
+    Number.isFinite(c.latitude) &&
+    c.latitude >= -90 &&
+    c.latitude <= 90 &&
+    Number.isFinite(c.longitude) &&
+    c.longitude >= -180 &&
+    c.longitude <= 180
+  );
+}
+
 function loadPinned() {
   try {
     const raw = localStorage.getItem(PINNED_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, 5);
+      if (Array.isArray(parsed)) {
+        const clean = parsed.filter(isValidCity).slice(0, 5);
+        if (clean.length > 0) return clean;
+      }
     }
   } catch {
     // ignore storage errors

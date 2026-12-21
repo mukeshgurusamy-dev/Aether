@@ -93,7 +93,7 @@ export const SUGGESTED_CITIES = [
 ];
 
 export async function searchCities(query, { signal } = {}) {
-  const q = (query || '').trim();
+  const q = (query || '').trim().slice(0, 80);
   if (q.length < 2) return SUGGESTED_CITIES;
 
   const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
@@ -118,8 +118,17 @@ export async function searchCities(query, { signal } = {}) {
 }
 
 export async function reverseLookupCity(lat, lng, { signal } = {}) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return DEFAULT_CITY;
+  }
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=10`;
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lng),
+      format: 'jsonv2',
+      zoom: '10',
+    });
+    const url = `https://nominatim.openstreetmap.org/reverse?${params.toString()}`;
     const res = await fetch(url, {
       signal,
       headers: { Accept: 'application/json' },
