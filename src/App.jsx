@@ -13,7 +13,7 @@ const TopographicWave = lazy(() => import('./components/TopographicWave.jsx'));
 const SoundFaderRack = lazy(() => import('./components/SoundFaderRack.jsx'));
 const AtmosphereLabBar = lazy(() => import('./components/AtmosphereLabBar.jsx'));
 const SpotlightSearch = lazy(() => import('./components/SpotlightSearch.jsx'));
-import { fetchCityWeather } from './services/weatherApi.js';
+import { fetchCityWeather, reverseLookupCity } from './services/weatherApi.js';
 import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.js';
 import { computeSolarState, synthesizeAtmospherePalette } from './engine/atmosphere/skyPhysics.js';
 import { buildAtmosphericWhisper, computeEpaAqi2024, stullWetBulb } from './utils/insights.js';
@@ -122,9 +122,46 @@ export default function App() {
     [setWeatherLoading, setWeatherData, setWeatherError]
   );
 
-  // Initial weather load
+  // Initial weather load: request live GPS first; fall back cleanly if denied/unavailable
   useEffect(() => {
-    loadCity(activeCity);
+    let settled = false;
+    let userPickedCity = false;
+
+    const fallbackTimer = setTimeout(() => {
+      if (!settled && !userPickedCity) {
+        loadCity(activeCity);
+      }
+    }, 1800);
+
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          settled = true;
+          clearTimeout(fallbackTimer);
+          const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+          if (!userPickedCity) {
+            loadCity(gpsCity);
+          }
+        },
+        () => {
+          settled = true;
+          clearTimeout(fallbackTimer);
+          if (!userPickedCity) {
+            loadCity(activeCity);
+          }
+        },
+        { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
+      );
+    } else {
+      settled = true;
+      clearTimeout(fallbackTimer);
+      loadCity(activeCity);
+    }
+
+    return () => {
+      userPickedCity = true;
+      clearTimeout(fallbackTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

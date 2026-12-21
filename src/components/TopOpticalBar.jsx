@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Compass, FlaskConical, Search, Sparkles } from 'lucide-react';
+import { Compass, FlaskConical, Navigation, Search, Sparkles } from 'lucide-react';
 import NowcastLogo from './NowcastLogo.jsx';
 import { useNowcastStore, runtime } from '../store/useNowcastStore.js';
 import { formatCoord, formatMiniClock } from '../utils/time.js';
@@ -96,6 +96,12 @@ export default function TopOpticalBar({ onSelectCity }) {
               {activeCity.name}
               {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
             </span>
+            {(activeCity.isCurrentLocation || String(activeCity.id || '').startsWith('gps-')) && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/40 text-[9px] sm:text-[10px] font-mono-optical uppercase tracking-wider text-sky-200 shrink-0">
+                <Navigation className="w-2.5 h-2.5" />
+                <span>Current</span>
+              </span>
+            )}
             <span className="hidden md:inline font-mono-optical text-[11px] 2xl:text-xs text-white/60 tracking-wider shrink-0">
               {formatCoord(activeCity.latitude, activeCity.longitude)}
             </span>

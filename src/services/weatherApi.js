@@ -146,6 +146,7 @@ export async function reverseLookupCity(lat, lng, { signal } = {}) {
       latitude: lat,
       longitude: lng,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      isCurrentLocation: true,
     };
   } catch {
     return {
@@ -157,6 +158,7 @@ export async function reverseLookupCity(lat, lng, { signal } = {}) {
       latitude: lat,
       longitude: lng,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      isCurrentLocation: true,
     };
   }
 }
