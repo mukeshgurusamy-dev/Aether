@@ -18,3 +18,14 @@ if (typeof requestIdleCallback === 'function') {
 } else {
   setTimeout(loadFonts, 0);
 }
+
+// Register lightweight offline shell Service Worker in production only
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener(
+    'load',
+    () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    },
+    { once: true }
+  );
+}

@@ -3,15 +3,24 @@
   "short_name": "Aether",
   "description": "Real-time physical sky radiance, interactive rain & frost optics, spatial Web Audio, and a 2.5D reactive character.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#070b14",
   "theme_color": "#070b14",
+  "categories": ["weather", "utilities"],
   "icons": [
     {
-      "src": "/logo.jpg",
-      "sizes": "1024x1024",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
