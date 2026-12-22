@@ -31,6 +31,7 @@ class SoundscapeEngine {
 
     this.whiteBuffer = null;
     this.pinkBuffer = null;
+    this.walkingPackRaw = null;
     this.walkingPackBuffer = null;
     this.walkingPackLoading = false;
     this.activeWalkSrc = null;
@@ -93,19 +94,38 @@ class SoundscapeEngine {
     document.addEventListener('visibilitychange', this.boundVisibility);
   }
 
-  async loadWalkingPack() {
-    if (!this.ctx || this.walkingPackBuffer || this.walkingPackLoading) return;
+  async prefetchWalkingPack() {
+    if (this.walkingPackRaw || this.walkingPackBuffer || this.walkingPackLoading) return;
     this.walkingPackLoading = true;
     try {
       const res = await fetch('/audio/walking_pack.mp3');
       if (!res.ok) return;
-      const arr = await res.arrayBuffer();
-      this.walkingPackBuffer = await this.ctx.decodeAudioData(arr);
+      this.walkingPackRaw = await res.arrayBuffer();
+      if (this.ctx && !this.walkingPackBuffer) {
+        const copy = this.walkingPackRaw.slice(0);
+        this.walkingPackBuffer = await this.ctx.decodeAudioData(copy);
+        this.walkingPackRaw = null;
+      }
     } catch {
       // fallback to synthesized pink-noise steps if offline
     } finally {
       this.walkingPackLoading = false;
     }
+  }
+
+  async loadWalkingPack() {
+    if (!this.ctx || this.walkingPackBuffer) return;
+    if (this.walkingPackRaw) {
+      try {
+        const copy = this.walkingPackRaw.slice(0);
+        this.walkingPackBuffer = await this.ctx.decodeAudioData(copy);
+        this.walkingPackRaw = null;
+        return;
+      } catch {
+        // retry via fetch below
+      }
+    }
+    await this.prefetchWalkingPack();
   }
 
   stopWalkingFoley() {
@@ -169,7 +189,7 @@ class SoundscapeEngine {
       }
       const now = this.ctx.currentTime;
       cancelAndHold(this.masterGain.gain, now);
-      this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.65), now + 0.25);
+      this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.85), now + 0.2);
       this.syncGraphs();
     } else if (this.ctx) {
       this.stopWalkingFoley();
@@ -199,7 +219,7 @@ class SoundscapeEngine {
     const now = this.ctx.currentTime;
     if (this.isEnabled) {
       cancelAndHold(this.masterGain.gain, now);
-      this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.65), now + 0.12);
+      this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.85), now + 0.12);
     }
     this.syncGraphs();
   }
@@ -238,7 +258,7 @@ class SoundscapeEngine {
       cancelAndHold(this.rainFilter.frequency, now);
       this.rainFilter.frequency.exponentialRampToValueAtTime(cutoff, now + 0.6);
       cancelAndHold(this.rainGain.gain, now);
-      this.rainGain.gain.linearRampToValueAtTime(rainTarget * 0.42, now + 0.6);
+      this.rainGain.gain.linearRampToValueAtTime(rainTarget * 0.55, now + 0.6);
     } else if (this.rainConnected) {
       cancelAndHold(this.rainGain.gain, now);
       this.rainGain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
@@ -257,7 +277,7 @@ class SoundscapeEngine {
     }
 
     // 2. Wind branch (Farnell dual swept-bandpass Aeolian wind)
-    const windBase = Math.min(1, 0.14 + (runtime.gustWindKmh || 10) / 45);
+    const windBase = Math.min(1, 0.24 + (runtime.gustWindKmh || 10) / 38);
     const windTarget = windBase * this.levels.wind;
     if (windTarget > 0.03) {
       if (!this.windConnected) {
@@ -286,7 +306,7 @@ class SoundscapeEngine {
         this.windConnected = true;
       }
       cancelAndHold(this.windGain.gain, now);
-      this.windGain.gain.linearRampToValueAtTime(windTarget * 0.24, now + 0.6);
+      this.windGain.gain.linearRampToValueAtTime(windTarget * 0.38, now + 0.6);
     } else if (this.windConnected) {
       cancelAndHold(this.windGain.gain, now);
       this.windGain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
@@ -305,7 +325,7 @@ class SoundscapeEngine {
     }
 
     // 3. Subtle Clear Day / Night Air Ambience
-    const ambTarget = !prof.isWet ? 0.08 * this.levels.master : 0.02;
+    const ambTarget = !prof.isWet ? 0.16 * this.levels.master : 0.04;
     if (!this.ambienceConnected) {
       this.ambienceSource = this.ctx.createBufferSource();
       this.ambienceSource.buffer = this.pinkBuffer;
@@ -566,13 +586,13 @@ class SoundscapeEngine {
       const dur = 4.6;
       // Track 1 (2.0s): crisp pavement/gravel | Track 2 (30.0s): wet/heavy | Track 3 (65.5s): snow crunch
       let offset = 2.0;
-      let vol = 0.24;
+      let vol = 0.34;
       if (category === 'snow' || category === 'hail') {
         offset = 65.5;
-        vol = 0.28;
+        vol = 0.38;
       } else if (category === 'rain' || category === 'storm' || category === 'sunshower') {
         offset = 30.0;
-        vol = 0.26;
+        vol = 0.36;
       }
       const src = this.ctx.createBufferSource();
       src.buffer = this.walkingPackBuffer;

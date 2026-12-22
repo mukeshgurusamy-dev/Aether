@@ -214,7 +214,7 @@ export default function ChromaKeyVideo({
     v.pause();
     v.src = src;
     v.muted = !tryUnmute;
-    v.volume = 0.55;
+    v.volume = 0.65;
     v.playsInline = true;
     v.loop = Boolean(loop && !meta.loopEnd);
     v.playbackRate = propsRef.current.playbackRate || 1.0;
@@ -293,7 +293,7 @@ export default function ChromaKeyVideo({
     if (!v) return;
     if (unmuteAudio) {
       v.muted = false;
-      v.volume = 0.55;
+      v.volume = 0.65;
     } else if (!tryUnmuteOnStart) {
       v.muted = true;
     }

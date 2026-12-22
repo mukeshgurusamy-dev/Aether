@@ -81,6 +81,10 @@ export default function App() {
       soundscape.playSceneFoley(category);
     };
 
+    const prefetchId = setTimeout(() => {
+      soundscape.prefetchWalkingPack();
+    }, 600);
+
     // First-gesture Web Audio unlock so scene SFX & ambient soundscapes work automatically
     const unlockAudio = () => {
       const state = useNowcastStore.getState();
@@ -106,6 +110,7 @@ export default function App() {
     });
 
     return () => {
+      clearTimeout(prefetchId);
       unsubAudioTick();
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);

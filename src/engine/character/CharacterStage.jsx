@@ -21,6 +21,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   const zenMode = useNowcastStore((s) => s.zenMode);
   const audioEnabled = useNowcastStore((s) => s.audioEnabled);
   const setBeat = useNowcastStore((s) => s.setBeat);
+  const setAudioEnabled = useNowcastStore((s) => s.setAudioEnabled);
   const replayIntro = useNowcastStore((s) => s.replayIntro);
   const skipToIdle = useNowcastStore((s) => s.skipToIdle);
   const [soundPrompt, setSoundPrompt] = useState(false);
@@ -246,6 +247,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
               type="button"
               onClick={() => {
                 setSoundPrompt(false);
+                setAudioEnabled(true);
                 replayIntro();
               }}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 2xl:px-3.5 2xl:py-1.5 rounded-full bg-sky-400/20 border border-sky-300/45 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-wider text-sky-200 hover:bg-sky-400/30 transition-colors cursor-pointer optical-text-shadow"
