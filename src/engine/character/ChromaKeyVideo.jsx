@@ -180,13 +180,10 @@ export default function ChromaKeyVideo({
     if (!pv) return;
     if (preloadSrc && preloadSrc !== src) {
       if (pv.getAttribute('data-src') !== preloadSrc) {
-        const timer = setTimeout(() => {
-          pv.src = preloadSrc;
-          pv.setAttribute('data-src', preloadSrc);
-          pv.preload = 'metadata';
-          pv.load();
-        }, 450);
-        return () => clearTimeout(timer);
+        pv.src = preloadSrc;
+        pv.setAttribute('data-src', preloadSrc);
+        pv.preload = 'auto';
+        pv.load();
       }
     } else if (pv.getAttribute('data-src')) {
       pv.pause();
@@ -196,7 +193,7 @@ export default function ChromaKeyVideo({
     }
   }, [preloadSrc, src]);
 
-  // Swap active video source cleanly
+  // Swap active video source cleanly with instant mobile-safe play() & zero blank flash
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !src) return;
@@ -219,9 +216,11 @@ export default function ChromaKeyVideo({
     v.loop = Boolean(loop && !meta.loopEnd);
     v.playbackRate = propsRef.current.playbackRate || 1.0;
     v.currentTime = 0;
+    v.load();
 
-    const startPlay = () => {
-      // Auto-sample exact background magenta pixel at (8, 8) using a single reused 1x1 canvas
+    let sampled = false;
+    const sampleCorner = () => {
+      if (sampled) return;
       try {
         if (!sampleCanvasRef.current) {
           const sc = document.createElement('canvas');
@@ -245,10 +244,15 @@ export default function ChromaKeyVideo({
               cr: 0.5 * r - 0.454153 * g - 0.045847 * b + 0.5,
             };
           }
+          sampled = true;
         }
       } catch {
         // ignore cross-origin/read errors
       }
+    };
+
+    const startPlay = () => {
+      if (v.readyState >= 2) sampleCorner();
       const p = v.play();
       if (p && typeof p.catch === 'function') {
         p.catch(() => {
@@ -260,11 +264,11 @@ export default function ChromaKeyVideo({
         });
       }
     };
-    if (v.readyState >= 2) {
-      startPlay();
-    } else {
-      v.addEventListener('loadeddata', startPlay, { once: true });
-    }
+
+    // Call play() immediately so mobile browsers register intent and begin decoding right away
+    startPlay();
+    v.addEventListener('loadeddata', startPlay, { once: true });
+    v.addEventListener('canplay', startPlay, { once: true });
 
     const handleEnded = () => {
       if (propsRef.current.loop && meta.loopEnd) {
@@ -283,6 +287,7 @@ export default function ChromaKeyVideo({
 
     return () => {
       v.removeEventListener('loadeddata', startPlay);
+      v.removeEventListener('canplay', startPlay);
       v.removeEventListener('ended', handleEnded);
     };
   }, [src, loop]);
@@ -373,6 +378,7 @@ export default function ChromaKeyVideo({
     let rafId = null;
     let rvfcHandle = null;
     let hasNewFrame = false;
+    let hasTextureUploaded = false;
     let alive = true;
     let lastDrawnTime = -1;
 
@@ -390,33 +396,34 @@ export default function ChromaKeyVideo({
 
     const renderLoop = () => {
       if (!alive) return;
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (!document.hidden && video.readyState >= 2) {
+      if (!document.hidden && (video.readyState >= 2 || hasTextureUploaded)) {
         const meta = CLIP_META[propsRef.current.src] || {};
-        // Exact Clip 8 stride-boundary seamless loop (0.000s - 3.542s)
-        if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
-          video.currentTime = 0.0;
-        }
-        propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0);
+        if (video.readyState >= 2) {
+          // Exact Clip 8 stride-boundary seamless loop (0.000s - 3.542s)
+          if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
+            video.currentTime = 0.0;
+          }
+          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0);
 
-        const vw = video.videoWidth || 1280;
-        const vh = video.videoHeight || 720;
-        // Tight bounding-box backing store (keeps VRAM under ~2 MB!)
-        const targetW = Math.min(vw, 960);
-        const targetH = Math.round((targetW * vh) / vw);
-        if (canvas.width !== targetW || canvas.height !== targetH) {
-          canvas.width = targetW;
-          canvas.height = targetH;
-          gl.viewport(0, 0, targetW, targetH);
-        }
+          const vw = video.videoWidth || 1280;
+          const vh = video.videoHeight || 720;
+          // Tight bounding-box backing store (keeps VRAM under ~2 MB!)
+          const targetW = Math.min(vw, 960);
+          const targetH = Math.round((targetW * vh) / vw);
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+            gl.viewport(0, 0, targetW, targetH);
+          }
 
-        const timeMoved = Math.abs(video.currentTime - lastDrawnTime) > 0.001;
-        if (hasNewFrame || timeMoved || typeof video.requestVideoFrameCallback !== 'function') {
-          gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-          hasNewFrame = false;
-          lastDrawnTime = video.currentTime;
+          const timeMoved = Math.abs(video.currentTime - lastDrawnTime) > 0.001;
+          if (hasNewFrame || timeMoved || typeof video.requestVideoFrameCallback !== 'function') {
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+            hasNewFrame = false;
+            hasTextureUploaded = true;
+            lastDrawnTime = video.currentTime;
+          }
         }
 
         const [tr, tg, tb] = hexToNormRgb(propsRef.current.ambientTint);

@@ -70,6 +70,42 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     }
   }, [beat, audioEnabled, introSequenceId, sceneKey, profile?.category]);
 
+  // Background-warm core character clips after mount so timeline & Lab switches are instant on mobile & desktop
+  useEffect(() => {
+    const coreClips = [
+      CHARACTER_CLIPS.sunny,
+      CHARACTER_CLIPS.wave,
+      CHARACTER_CLIPS.rain,
+      CHARACTER_CLIPS.storm,
+      CHARACTER_CLIPS.snow,
+      CHARACTER_CLIPS.sunsetChill,
+      CHARACTER_CLIPS.clearNight,
+      CHARACTER_CLIPS.dawn,
+      CHARACTER_CLIPS.overcast,
+      CHARACTER_CLIPS.lantern,
+      CHARACTER_CLIPS.heatwave,
+      CHARACTER_CLIPS.windy,
+      CHARACTER_CLIPS.dust,
+      CHARACTER_CLIPS.aurora,
+    ];
+    let cancelled = false;
+    const warm = () => {
+      if (cancelled) return;
+      coreClips.forEach((url, i) => {
+        setTimeout(() => {
+          if (!cancelled) {
+            fetch(url, { priority: 'low' }).catch(() => {});
+          }
+        }, i * 280);
+      });
+    };
+    const id = setTimeout(warm, 1800);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, []);
+
   // Instant zero-lag Time-Scrubbing & Atmosphere Lab Reactive Scene Director
   useEffect(() => {
     if (prevIntroIdRef.current !== introSequenceId) {
