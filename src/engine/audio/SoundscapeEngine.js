@@ -105,6 +105,7 @@ class SoundscapeEngine {
         const copy = this.walkingPackRaw.slice(0);
         this.walkingPackBuffer = await this.ctx.decodeAudioData(copy);
         this.walkingPackRaw = null;
+        this.computeWalkSegments();
       }
     } catch {
       // fallback to synthesized pink-noise steps if offline
@@ -120,12 +121,53 @@ class SoundscapeEngine {
         const copy = this.walkingPackRaw.slice(0);
         this.walkingPackBuffer = await this.ctx.decodeAudioData(copy);
         this.walkingPackRaw = null;
+        this.computeWalkSegments();
         return;
       } catch {
         // retry via fetch below
       }
     }
     await this.prefetchWalkingPack();
+  }
+
+  // Find active non-silent walking segments & normalize gain so footsteps are always audible
+  computeWalkSegments() {
+    const buf = this.walkingPackBuffer;
+    if (!buf) return;
+    const ch = buf.getChannelData(0);
+    const sr = buf.sampleRate;
+    const dur = buf.duration;
+
+    const findLoudestInRange = (startSec, endSec, winSec = 4.6) => {
+      const s0 = Math.max(0, Math.floor(startSec * sr));
+      const s1 = Math.min(ch.length, Math.floor(endSec * sr));
+      const win = Math.floor(winSec * sr);
+      if (s1 - s0 <= win) return { offset: Math.min(startSec, Math.max(0, dur - winSec)), gain: 0.55 };
+
+      let bestPos = s0;
+      let bestEnergy = 0;
+      const step = Math.floor(sr * 0.5);
+      for (let i = s0; i + win <= s1; i += step) {
+        let sumSq = 0;
+        for (let j = i; j < i + win; j += 16) {
+          const v = ch[j];
+          sumSq += v * v;
+        }
+        if (sumSq > bestEnergy) {
+          bestEnergy = sumSq;
+          bestPos = i;
+        }
+      }
+      const rms = Math.sqrt(bestEnergy / Math.max(1, win / 16));
+      const gain = rms > 0.005 ? Math.min(0.85, Math.max(0.35, 0.09 / rms)) : 0.55;
+      return { offset: bestPos / sr, gain };
+    };
+
+    this.walkSegments = {
+      dry: findLoudestInRange(0, Math.min(28, dur * 0.32)),
+      wet: findLoudestInRange(Math.min(28, dur * 0.32), Math.min(62, dur * 0.65)),
+      snow: findLoudestInRange(Math.min(62, dur * 0.65), dur),
+    };
   }
 
   stopWalkingFoley() {
@@ -584,22 +626,25 @@ class SoundscapeEngine {
     this.stopWalkingFoley();
     if (this.walkingPackBuffer) {
       const dur = 4.6;
-      // Track 1 (2.0s): crisp pavement/gravel | Track 2 (30.0s): wet/heavy | Track 3 (65.5s): snow crunch
-      let offset = 2.0;
-      let vol = 0.34;
+      const segs = this.walkSegments || {
+        dry: { offset: 2.0, gain: 0.55 },
+        wet: { offset: 30.0, gain: 0.55 },
+        snow: { offset: 65.5, gain: 0.58 },
+      };
+      let seg = segs.dry;
       if (category === 'snow' || category === 'hail') {
-        offset = 65.5;
-        vol = 0.38;
+        seg = segs.snow;
       } else if (category === 'rain' || category === 'storm' || category === 'sunshower') {
-        offset = 30.0;
-        vol = 0.36;
+        seg = segs.wet;
       }
+      const offset = Math.max(0, Math.min(seg.offset, Math.max(0, this.walkingPackBuffer.duration - dur)));
+      const vol = seg.gain;
       const src = this.ctx.createBufferSource();
       src.buffer = this.walkingPackBuffer;
       const wg = this.ctx.createGain();
       wg.gain.setValueAtTime(0.0001, now);
-      wg.gain.linearRampToValueAtTime(vol, now + 0.12);
-      wg.gain.setValueAtTime(vol, now + dur - 0.35);
+      wg.gain.linearRampToValueAtTime(vol, now + 0.08);
+      wg.gain.setValueAtTime(vol, now + dur - 0.3);
       wg.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       src.connect(wg);
       wg.connect(this.windowFilter);

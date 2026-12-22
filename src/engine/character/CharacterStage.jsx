@@ -60,9 +60,15 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     foleyFiredRef.current = false;
     if (beat === 'beat2_run') {
       runStartRef.current = performance.now();
+    }
+  }, [introSequenceId, beat, sceneKey]);
+
+  useEffect(() => {
+    if (beat === 'beat2_run' && audioEnabled && !foleyFiredRef.current) {
+      foleyFiredRef.current = true;
       runtime.onSceneFoley?.(profile?.category || 'clear');
     }
-  }, [introSequenceId, beat, sceneKey, profile?.category]);
+  }, [beat, audioEnabled, introSequenceId, sceneKey, profile?.category]);
 
   // Instant zero-lag Time-Scrubbing & Atmosphere Lab Reactive Scene Director
   useEffect(() => {
