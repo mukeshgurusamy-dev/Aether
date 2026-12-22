@@ -54,7 +54,7 @@ export default function App() {
       const id = requestIdleCallback(enable, { timeout: 250 });
       return () => {
         cancelled = true;
-        cancelIdleCallback?.(id);
+        window.cancelIdleCallback?.(id);
       };
     }
     const t = setTimeout(enable, 120);

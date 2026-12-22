@@ -288,7 +288,55 @@ export default function ChromaKeyVideo({
       preserveDrawingBuffer: false,
       powerPreference: 'default',
     });
-    if (!gl) return;
+    if (!gl) {
+      // Fallback 2D canvas chroma-key renderer for browsers/devices without WebGL2
+      const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx2d) return;
+      let alive2d = true;
+      let raf2d = null;
+      const draw2d = () => {
+        if (!alive2d) return;
+        if (!document.hidden && video.readyState >= 2 && video.videoWidth > 0) {
+          const curSrc = propsRef.current.src;
+          const meta = CLIP_META[curSrc] || {};
+          if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
+            video.currentTime = 0.0;
+          }
+          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0);
+          const targetW = Math.min(video.videoWidth, 480);
+          const targetH = Math.round((targetW * video.videoHeight) / video.videoWidth);
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
+          ctx2d.clearRect(0, 0, targetW, targetH);
+          ctx2d.save();
+          if (propsRef.current.flipX) {
+            ctx2d.translate(targetW, 0);
+            ctx2d.scale(-1, 1);
+          }
+          ctx2d.drawImage(video, 0, 0, targetW, targetH);
+          ctx2d.restore();
+          const img = ctx2d.getImageData(0, 0, targetW, targetH);
+          const d = img.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i];
+            const g = d[i + 1];
+            const b = d[i + 2];
+            if (b > g + 14 && r > g + 26) {
+              d[i + 3] = 0;
+            }
+          }
+          ctx2d.putImageData(img, 0, 0);
+        }
+        raf2d = requestAnimationFrame(draw2d);
+      };
+      raf2d = requestAnimationFrame(draw2d);
+      return () => {
+        alive2d = false;
+        if (raf2d !== null) cancelAnimationFrame(raf2d);
+      };
+    }
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);

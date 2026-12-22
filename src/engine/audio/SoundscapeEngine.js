@@ -70,7 +70,11 @@ class SoundscapeEngine {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 
-    this.ctx = new AudioCtx({ latencyHint: 'playback' });
+    try {
+      this.ctx = new AudioCtx({ latencyHint: 'playback' });
+    } catch {
+      this.ctx = new AudioCtx();
+    }
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
 
@@ -103,7 +107,10 @@ class SoundscapeEngine {
       this.walkingPackRaw = await res.arrayBuffer();
       if (this.ctx && !this.walkingPackBuffer) {
         const copy = this.walkingPackRaw.slice(0);
-        this.walkingPackBuffer = await this.ctx.decodeAudioData(copy);
+        this.walkingPackBuffer = await new Promise((resolve, reject) => {
+          const p = this.ctx.decodeAudioData(copy, resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
         this.walkingPackRaw = null;
         this.computeWalkSegments();
       }
@@ -119,7 +126,10 @@ class SoundscapeEngine {
     if (this.walkingPackRaw) {
       try {
         const copy = this.walkingPackRaw.slice(0);
-        this.walkingPackBuffer = await this.ctx.decodeAudioData(copy);
+        this.walkingPackBuffer = await new Promise((resolve, reject) => {
+          const p = this.ctx.decodeAudioData(copy, resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
         this.walkingPackRaw = null;
         this.computeWalkSegments();
         return;
