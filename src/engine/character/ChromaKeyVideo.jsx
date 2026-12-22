@@ -208,12 +208,13 @@ export default function ChromaKeyVideo({
     v.loop = Boolean(loop && !meta.loopEnd);
     v.playbackRate = propsRef.current.playbackRate || 1.0;
     v.currentTime = 0;
-    v.load();
 
     const startPlay = () => {
+      if (v.src && !v.src.endsWith(src.split('/').pop())) return;
       const p = v.play();
       if (p && typeof p.catch === 'function') {
-        p.catch(() => {
+        p.catch((err) => {
+          if (err?.name === 'AbortError') return;
           if (!v.muted) {
             v.muted = true;
             onAutoplayFallback?.();
@@ -223,7 +224,7 @@ export default function ChromaKeyVideo({
       }
     };
 
-    // Call play() immediately so mobile browsers register intent and begin decoding right away
+    // Call play() immediately so mobile browsers register intent, and retry on loadeddata/canplay
     startPlay();
     v.addEventListener('loadeddata', startPlay, { once: true });
     v.addEventListener('canplay', startPlay, { once: true });
@@ -338,8 +339,21 @@ export default function ChromaKeyVideo({
     let hasNewFrame = false;
     let hasTextureUploaded = false;
     let uploadedSrc = null;
+    let contextLost = false;
     let alive = true;
     let lastDrawnTime = -1;
+
+    const onContextLost = (e) => {
+      e.preventDefault();
+      contextLost = true;
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      uploadedSrc = null;
+      hasTextureUploaded = false;
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
 
     const sampleBackdropKey = (vid) => {
       try {
@@ -398,9 +412,9 @@ export default function ChromaKeyVideo({
 
     const renderLoop = () => {
       if (!alive) return;
-      if (!document.hidden && (video.readyState >= 2 || hasTextureUploaded)) {
+      if (!document.hidden && !contextLost && (video.readyState >= 2 || hasTextureUploaded)) {
         const curSrc = propsRef.current.src;
-        if (video.readyState >= 2) {
+        if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
           const meta = CLIP_META[curSrc] || {};
           // Exact Clip 8 stride-boundary seamless loop (0.000s - 3.542s)
           if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
@@ -408,8 +422,8 @@ export default function ChromaKeyVideo({
           }
           propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0);
 
-          const vw = video.videoWidth || 1280;
-          const vh = video.videoHeight || 720;
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
           // Tight bounding-box backing store (keeps VRAM under ~2 MB!)
           const targetW = Math.min(vw, 960);
           const targetH = Math.round((targetW * vh) / vw);
@@ -463,6 +477,8 @@ export default function ChromaKeyVideo({
 
     return () => {
       alive = false;
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (rvfcHandle !== null && typeof video.cancelVideoFrameCallback === 'function') {
         video.cancelVideoFrameCallback(rvfcHandle);
@@ -479,8 +495,20 @@ export default function ChromaKeyVideo({
   return (
     <div className={className} style={style}>
       <canvas ref={canvasRef} className="w-full h-full block pointer-events-none" />
-      <video ref={videoRef} style={{ display: 'none' }} muted playsInline preload="auto" />
-      <video ref={preloadVideoRef} style={{ display: 'none' }} muted playsInline preload="auto" />
+      <video
+        ref={videoRef}
+        style={{ position: 'fixed', width: '2px', height: '2px', opacity: 0.001, pointerEvents: 'none', left: '-10px', top: '-10px' }}
+        muted
+        playsInline
+        preload="auto"
+      />
+      <video
+        ref={preloadVideoRef}
+        style={{ position: 'fixed', width: '2px', height: '2px', opacity: 0.001, pointerEvents: 'none', left: '-10px', top: '-10px' }}
+        muted
+        playsInline
+        preload="auto"
+      />
     </div>
   );
 }
