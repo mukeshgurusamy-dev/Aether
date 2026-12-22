@@ -13,6 +13,7 @@ const TopographicWave = lazy(() => import('./components/TopographicWave.jsx'));
 const SoundFaderRack = lazy(() => import('./components/SoundFaderRack.jsx'));
 const AtmosphereLabBar = lazy(() => import('./components/AtmosphereLabBar.jsx'));
 const SpotlightSearch = lazy(() => import('./components/SpotlightSearch.jsx'));
+const InstallPromptToast = lazy(() => import('./components/InstallPromptToast.jsx'));
 import { fetchCityWeather, reverseLookupCity } from './services/weatherApi.js';
 import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.js';
 import { computeSolarState, synthesizeAtmospherePalette } from './engine/atmosphere/skyPhysics.js';
@@ -394,6 +395,7 @@ export default function App() {
           <SoundFaderRack />
           <AtmosphereLabBar />
           <SpotlightSearch onSelectCity={loadCity} />
+          <InstallPromptToast />
         </Suspense>
       )}
 
