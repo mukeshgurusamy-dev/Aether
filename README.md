@@ -1,117 +1,181 @@
-# 🌦️ Nowcast Weather App
+<div align="center">
 
-A modern weather forecasting web application that provides **real-time weather data** and **local time** for any city in the world.  
-Built with **HTML, CSS, JavaScript, jQuery, OpenWeather API**, and deployed on **Netlify** using **serverless functions**.
+<img src="./public/logo.jpg" alt="Aether Logo" width="110" style="border-radius: 22px;" />
 
+# AETHER — Living Atmospheric Weather & Spatial Soundscape
 
----
+**A real-time, zero-card atmospheric window that turns global weather telemetry into physical sky optics, interactive wet-glass & frost refraction, procedural Web Audio soundscapes, and a 2.5D character reacting live to every city and hour on Earth.**
 
-## 🌍 Live Demo
+[![Live App](https://img.shields.io/badge/Live%20Demo-Aether%20Web%20App-38bdf8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://aether.migganigga718.workers.dev/)
+[![React 19](https://img.shields.io/badge/React-19-0ea5e9?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![Vite 6](https://img.shields.io/badge/Vite-6-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![WebGL2](https://img.shields.io/badge/WebGL2-Shaders-10b981?style=for-the-badge&logo=webgl&logoColor=white)](#architecture)
+[![PWA Ready](https://img.shields.io/badge/PWA-Installable-f59e0b?style=for-the-badge&logo=pwa&logoColor=white)](#pwa-security--agentic-discovery)
 
-🔗 [Nowcast Weather App](https://nowcastweathery.netlify.app/)
+<h3>
+  <a href="https://aether.migganigga718.workers.dev/">Launch Live Application &rarr;</a>
+</h3>
 
----
-
-
-## 📸 Screenshots
-
-### 📱 Mobile View
-<img src="./src/Assets/Giff/Mobileview.png" alt="Mobile Screenshot" width="300">
-
-### 🌤️ Desktop View
-![Desktop Screenshot](./src/Assets/Giff/Desktopview.png)
-
-
+</div>
 
 ---
 
-## ✨ Features
+## Why Aether?
 
-- 🔍 **Search any city** and get instant weather updates  
-- 🌡️ **Temperature, Humidity, Wind Speed, Min/Max Feels Like**  
-- ⏰ **Accurate Local Time** (calculated via OpenWeather timezone offset)  
-- 🌄 Dynamic **Weather Icons with GIF animations**  
-- 📱 Fully **responsive design** for desktop,tablet and mobile devices even support old devices
-- ⚡ **Serverless Functions (Netlify)** for secure API key handling  
+Most weather apps show static numbers inside boxed cards. **Aether** replaces the dashboard with a **5-plane living horizon**:
+
+- **Look up** to see the exact physical sky for any city on Earth — calculated from live solar altitude, Linke turbidity, aerosol optical depth, cloud cover, and lunar phase.
+- **Drag the 24-hour Celestial Horizon Arc** to scrub seamlessly into future hours and watch the **sky, sun/moon position, temperature, rain probability, humidity, wind, audio, and 2.5D character** transform in real time.
+- **Touch or wipe the screen** during rain or freezing snow to interact with WebGL2 refracting droplets and corner frost crystals.
+- **Switch Atmosphere Lab presets** to experience storms, auroras, heatwaves, monsoons, or golden hour on demand.
 
 ---
 
-## 📂 Project Structure
+## Core Features
 
+### Global Live Weather & Future Time-Travel
+- **Real-Time Global Telemetry:** Instant weather for any city via **Open-Meteo** (Forecast, Air Quality, and Geocoding APIs) plus optional GPS detection.
+- **Exact IANA City Clock:** Live-ticking local time for every city (`Intl.DateTimeFormat`) with automatic relative offset (`"ahead of you"` / `"behind you"`), solar phase labeling (`Astronomical Night`, `Dawn Blue Hour`, `Golden Hour`, `High Noon`), and timezone-accurate `SunCalc` solar elevation during timeline scrubbing.
+- **24-Hour Futuristic Scrubber (`CelestialHorizonArc`):** Drag the glowing Sun/Moon orb across the horizon curve to preview **future temperature, chance of rain, humidity, UV, visibility, sky radiance, and character scenes** hour by hour.
+- **7-Day Topographic Outlook (`TopographicWave`):** Smooth `d3-shape` monotone spline temperature band (`curveMonotoneX`), rain probability bars, UV & wind readouts, and an instant **Wave / List** view toggle.
+- **Tap-to-Explain Optical Telemetry Strip:** Plain-English explanations for **Feels Like & High/Low**, **Wind Speed & Compass Direction**, **Humidity & Dew-Point Comfort**, **UV Index**, **US AQI & PM2.5**, **Surface Pressure**, and **Visibility**.
+- **Spotlight City Search (`/` or `⌘K`) & 3 Pinned Cities:** Fast keyboard-first city search (`cmdk`), rolling 3-city quick-switch bar with live mini-clocks, `°C / °F` toggle, and **Zen Mode (`Z`)**.
+
+### 60 FPS Physical Sky, Weather & Glass Engines
+- **Plane 1 — Physical Sky & Biome Horizons (`SkyBackdropLayer` + `skyPhysics.js`):**
+  - Oklab-interpolated Rayleigh/Mie sky gradients driven by solar altitude and Ineichen Linke Turbidity.
+  - Clamped Solar disc, Mie corona, rotating crepuscular god-rays, and cursor-parallax lens bokeh.
+  - Phased Moon (`suncalc`) with earthshine, mare shading, and 22° ice-crystal halo.
+  - 260-star Dravins-scintillating starfield, Milky Way dust band, and shooting stars.
+  - Biome-aware parallax skylines (`coastal`, `alpine`, `desert`, `urban` with lit night windows) and Lagarde wet-ground puddle ripples.
+- **Plane 2 — 17-Scene 2.5D Chroma-Keyed Character (`CharacterStage` + `ChromaKeyVideo`):**
+  - Custom **WebGL2 YCbCr chroma-key shader** (`gl_VertexID` zero-VBO fullscreen triangle) with per-frame 3-point backdrop sampling, branchless skin/outfit protection, Porter-Duff decontamination, Vlahos spill suppression, and dynamic solar/lunar directional ground shadows.
+  - 4-beat choreography (**Window-Break Entrance → Weather Performance Run → Skid-Stop & Wave → Loop**) mapped via a 15-priority WMO + solar-phase selector (`sunny`, `rain`, `storm`, `snow`, `fog_lantern`, `aurora`, `heatwave`, `windy_gale`, `dust_haze`, `sunshower_rainbow`, `hail_dodge`, `dawn`, `sunset`, `overcast`, `clear_night`).
+- **Plane 3 — Hardware-Accelerated 2D Weather (`WeatherLayer`):**
+  - Structure-of-Arrays (`Float32Array`) particle pools with zero per-frame GC allocation: rain streaks, snow crystals, hail, autumn leaves, dust haze, fog banks, Birkeland aurora curtains, Schonland/DBM branched lightning, Descartes 42° sunshower rainbow, Gladstone-Dale heatwave shimmer, and 2.5D Z-axis footstep splashes.
+- **Plane 4 — Interactive WebGL2 Glass Optics (`WetGlassLayer` & `FrostGlassLayer`):**
+  - Sky-gradient refracting raindrops with lightning catchlights and 6-fold corner frost crystals that respond to cursor/touch wiping.
+
+### Procedural Spatial Web Audio (`SoundscapeEngine`)
+- **Zero-KB Procedural Synthesis:** 7-stage Paul Kellet pink noise rain, Farnell dual swept-bandpass Aeolian wind driven by Ornstein-Uhlenbeck gusts, Minnaert liquid droplet plops, and 4-stage temperature-exact thunder.
+- **Double-Glazed Acoustics Switch:** Smoothly sweeps a `-12 dB/oct` Butterworth lowpass filter between **Open Air (`20,000 Hz`)** and **Behind Glass (`720 Hz`)**, paired with a 4-channel fader rack and live 20 Hz FFT equalizer bars.
+- **3-Surface Walking Foley:** Auto-normalized segments from `walking_pack.mp3` for `dry`, `wet`, and `snow` surfaces, synced to character runs.
+
+---
+
+## Architecture
+
+Aether coordinates all rendering and physics through a single `requestAnimationFrame` pipeline (`FrameScheduler`) and adaptive device profiling (`HardwareGovernor`), keeping React re-renders out of the 60 FPS loop via a transient `runtime` store:
+
+```text
+FrameScheduler (Single Master rAF Loop)
+ ├── physics  -> Ornstein-Uhlenbeck wind gusts & lightning state
+ ├── project  -> Character DOM translate3d & dynamic solar/lunar shadow
+ ├── sky      -> Plane 1: Sky gradient, sun/moon, stars, biome skyline, ripples
+ ├── weather  -> Plane 3: Rain, snow, aurora, lightning, rainbow, Z-axis splashes
+ ├── glass    -> Plane 4: WebGL2 wet-glass droplets & corner frost wipe
+ └── ui       -> Direct DOM updates (FFT equalizer, live city clocks)
 ```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **UI & State** | React 19, Zustand 5, Tailwind CSS 4, `cmdk`, `lucide-react`, `d3-shape` |
+| **Graphics & Shaders** | WebGL2 (GLSL ES 3.00), HTML5 2D Canvas (SoA pools), Oklab color synthesis |
+| **Astronomy & Optics** | `suncalc`, Kasten-Young air mass, Ineichen Linke Turbidity, Stull wet-bulb, EPA AQI |
+| **Audio** | Web Audio API (`AudioContext`, `BiquadFilterNode`, `AnalyserNode`, `AudioBufferSourceNode`) |
+| **Weather & Geo APIs** | Open-Meteo Forecast API, Open-Meteo Air Quality API, Open-Meteo Geocoding, Nominatim |
+| **Build, PWA & Edge** | Vite 6, Service Worker (`sw.js`), Cloudflare Workers / Pages (`_headers`, `llms.txt`, `ard.json`) |
+
+---
+
+## Project Structure
+
+```text
 Nowcast/
-│── netlify/
-│   └── functions/
-│       ├── weather.js     # Fetches weather from OpenWeather API
-│       └── time.js        # Handles local time calculation
-│
-│── src/
-│   ├── Assets/Giff/       # Weather GIF animations
-│   ├── index.html         # Main HTML page
-│   ├── index.js           # Client-side logic (fetch & UI updates)
-│   ├── styles.css         # App styling
-│   └── jquery-3.7.1.min.js# jQuery library
-│
-│── .gitignore
-│── netlify.toml           # Netlify config
-│── package.json           # NPM dependencies
-│── README.md              # Documentation (this file)
-
-
+├── public/
+│   ├── .well-known/
+│   │   ├── ard.json              # Agentic Resource Discovery (ARD v0.91) manifest
+│   │   └── security.txt          # Security disclosure metadata
+│   ├── audio/
+│   │   └── walking_pack.mp3      # 3-surface walking foley (dry / wet / snow)
+│   ├── character/                # 17 chroma-keyed 2.5D character MP4 performances
+│   ├── _headers                  # Cloudflare CSP, HSTS, COOP/CORP & immutable cache rules
+│   ├── llms.txt                  # LLM-readable site capability summary
+│   ├── manifest.webmanifest      # Installable PWA manifest
+│   ├── robots.txt                # Crawler & Agentmap directives
+│   └── sw.js                     # Network-first HTML + SWR static asset service worker
+├── src/
+│   ├── components/
+│   │   ├── AtmosphereLabBar.jsx  # Instant weather & solar preset switcher
+│   │   ├── CelestialHorizonArc.jsx # Draggable 24h futuristic timeline scrubber
+│   │   ├── DepthHero.jsx         # Sculptural temp hero & live ticking IANA clock
+│   │   ├── NowcastLogo.jsx       # Optimized WebP brand mark
+│   │   ├── OpticalTelemetryStrip.jsx # Tap-to-explain atmospheric telemetry bar
+│   │   ├── SoundFaderRack.jsx    # Master/Rain/Wind/Thunder mixer + Behind Glass filter
+│   │   ├── SpotlightSearch.jsx   # '/' & Cmd+K global city search + 3-city pinning
+│   │   ├── TopOpticalBar.jsx     # Borderless top bar, pinned cities & FFT equalizer
+│   │   └── TopographicWave.jsx   # 7-day spline outlook (Wave / List toggle)
+│   ├── engine/
+│   │   ├── atmosphere/           # SkyBackdropLayer, skyPhysics, WeatherLayer, WetGlass, FrostGlass
+│   │   ├── audio/                # Procedural SoundscapeEngine
+│   │   ├── character/            # CharacterStage & WebGL2 ChromaKeyVideo compositor
+│   │   ├── core/                 # FrameScheduler & HardwareGovernor
+│   │   └── physics/              # Curl noise & Ornstein-Uhlenbeck wind gusts
+│   ├── services/
+│   │   ├── weatherApi.js         # Open-Meteo Forecast, AQI, Geocoding & 5m cache
+│   │   └── wmoCodes.js           # 15-priority WMO + solar phase scene resolver & presets
+│   ├── store/
+│   │   └── useNowcastStore.js    # Zustand state + zero-rerender mutable runtime object
+│   ├── utils/                    # Color/Oklab, APCA scrims, meteorological insights, time, units
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── index.html                    # OGP, Twitter Cards, JSON-LD & strict-CSP font loader
+├── package.json
+└── vite.config.js
 ```
 
+---
 
+## PWA, Security & Agentic Discovery
 
-## 🛠️ Tech Stack
-
-- **Frontend:**
-  - HTML5  
-  - CSS3  
-  - JavaScript (ES6+)  
-  - jQuery  
-
-- **Backend / Serverless:**
-  - Netlify Functions (`weather.js`, `time.js`)  
-  - Node.js  
-
-- **APIs:**
-  - [OpenWeatherMap API](https://openweathermap.org/api) – Weather Data  
-  - [TimeAPI.io](https://timeapi.io) / [API Ninjas](https://api-ninjas.com/api/worldtime) – Time Data  
-
-- **Tools & Deployment:**
-  - Netlify (Hosting + Serverless Functions)  
-  - Git & GitHub (Version Control)  
-  - VS Code (Development)  
-
-
+- **Installable PWA:** Offline app-shell caching via [`public/sw.js`](public/sw.js) and maskable icons (`icon-192.png`, `icon-512.png`), while keeping `/character/*.mp4` byte-range streaming unintercepted.
+- **Hardened Security Headers (`public/_headers`):** Strict `Content-Security-Policy` (no `unsafe-inline` scripts), `Strict-Transport-Security` (2-year preload), `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, and immutable 1-year caching for hashed assets/media.
+- **Agentic Browsing Ready:** Exposes [`/llms.txt`](public/llms.txt), [`/.well-known/ard.json`](public/.well-known/ard.json), and `Agentmap` in [`robots.txt`](public/robots.txt).
 
 ---
 
-## 🤝 Contributing
+## Run Locally
 
-Contributions, issues, and feature requests are welcome!  
-Feel free to **fork this repo** and submit a pull request.
+```bash
+# 1. Clone the repository
+git clone https://github.com/mukeshgurusamy-dev/Aether.git
+cd Aether
+
+# 2. Install dependencies
+npm install
+
+# 3. Start the development server (http://localhost:5173)
+npm run dev
+
+# 4. Build for production & preview locally
+npm run build
+npm run preview
+```
 
 ---
 
-## 📜 License
-
-This project is licensed under the **MIT License** – you’re free to use, modify, and distribute it.
-
----
-
-## 👨‍💻 Author
+## Author
 
 **Mukesh Gurusamy**  
 GitHub: [@mukeshgurusamy-dev](https://github.com/mukeshgurusamy-dev)
 
-
 ---
 
-## ⭐ Support
-
-If you like this project, don’t forget to **star this repository** ⭐  
-It helps others discover the project and keeps me motivated to improve it!
-
-
-
+<div align="center">
+  If you find <strong>Aether</strong> inspiring, consider giving the repository a star.
+</div>
