@@ -18,7 +18,7 @@ import { ATMOSPHERE_PRESETS, resolveWeatherProfile } from './services/wmoCodes.j
 import { computeSolarState, synthesizeAtmospherePalette } from './engine/atmosphere/skyPhysics.js';
 import { buildAtmosphericWhisper, computeEpaAqi2024, stullWetBulb } from './utils/insights.js';
 import { computeAdaptiveScrimOpacity } from './utils/colorAndContrast.js';
-import { formatHourLabel } from './utils/time.js';
+import { formatHourLabel, parseCityLocalIso } from './utils/time.js';
 import { formatTemp } from './utils/units.js';
 import { frameScheduler } from './engine/core/FrameScheduler.js';
 import { soundscape } from './engine/audio/SoundscapeEngine.js';
@@ -207,7 +207,10 @@ export default function App() {
 
   const effectiveDate = useMemo(() => {
     if (isScrubbing && weatherData?.hourly?.[scrubHourIndex]?.time) {
-      return new Date(weatherData.hourly[scrubHourIndex].time);
+      return parseCityLocalIso(
+        weatherData.hourly[scrubHourIndex].time,
+        weatherData?.city?.utcOffsetSeconds ?? 0
+      );
     }
     return new Date();
   }, [isScrubbing, weatherData, scrubHourIndex]);
@@ -247,7 +250,7 @@ export default function App() {
       resolved.clip = resolved.isStorm ? resolved.clip : '/character/scene16_aurora_awe.mp4';
     }
     return resolved;
-  }, [effectiveCurrent, solar.altitudeDeg, activeCity.latitude, activePreset]);
+  }, [effectiveCurrent, solar.altitudeDeg, solar.isMorning, activeCity.latitude, activePreset]);
 
   const palette = useMemo(() => {
     return synthesizeAtmospherePalette({

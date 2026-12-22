@@ -99,6 +99,19 @@ export function formatShortHour(isoString) {
   return `${h12}${ampm}`;
 }
 
+/**
+ * Parse an Open-Meteo city-local ISO timestamp ("YYYY-MM-DDTHH:mm") into the exact UTC Date
+ * using the city's utcOffsetSeconds, instead of the viewer's browser timezone.
+ */
+export function parseCityLocalIso(isoString, utcOffsetSeconds = 0) {
+  if (!isoString) return new Date();
+  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(isoString)) return new Date(isoString);
+  const m = isoString.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return new Date(isoString);
+  const [, y, mo, d, h, mi, s = '0'] = m;
+  return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s) - (utcOffsetSeconds || 0) * 1000);
+}
+
 export function formatShortDay(isoDate, index) {
   if (index === 0) return 'Today';
   const [y, m, d] = isoDate.split('-').map(Number);

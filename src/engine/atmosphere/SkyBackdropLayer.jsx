@@ -17,7 +17,6 @@ import { detectCityBiome } from './skyPhysics.js';
  */
 
 const MAX_STARS = 260;
-const MAX_CLOUDS = 14;
 const MAX_RIPPLES = 24;
 
 function hexToRgb(hex) {
@@ -80,15 +79,6 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
 
     // Shooting star state
     let meteor = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, timer: 4 + Math.random() * 6 };
-
-    // Volumetric Cloud Decks (normalized x, y, width, puffs, speed)
-    const clouds = Array.from({ length: MAX_CLOUDS }, (_, i) => ({
-      x: (i / MAX_CLOUDS) * 1.3 - 0.15,
-      y: 0.11 + (i % 5) * 0.085 + (Math.random() - 0.5) * 0.03,
-      scale: 0.72 + (i % 4) * 0.28,
-      speed: 0.004 + (i % 3) * 0.0025,
-      seed: i * 1.73,
-    }));
 
     // Pre-baked Urban Skyline Buildings (deterministic so zero flicker)
     const buildings = Array.from({ length: 28 }, (_, i) => ({
@@ -214,7 +204,9 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
       const sunX = width * sunNormX;
       const sunY = height * sunNormY;
 
-      const sunVis = Math.max(0, Math.min(1, (alt + 4) / 7)) * (prof?.isStorm ? 0.12 : prof?.isFog ? 0.32 : 1 - cloudPct * 0.45);
+      const sunVis =
+        (prof?.isNight && alt <= 0 ? 0 : Math.max(0, Math.min(1, (alt + 2) / 7))) *
+        (prof?.isStorm ? 0.12 : prof?.isFog ? 0.32 : 1 - cloudPct * 0.45);
       if (sunVis > 0.03) {
         const isGolden = alt < 14;
         const coreCol = isGolden ? '255, 232, 185' : '255, 253, 242';
