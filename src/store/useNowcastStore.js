@@ -26,7 +26,7 @@ function loadPinned() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        const clean = parsed.filter(isValidCity).slice(0, 5);
+        const clean = parsed.filter(isValidCity).slice(0, 3);
         if (clean.length > 0) return clean;
       }
     }
@@ -199,7 +199,7 @@ export const useNowcastStore = create((set, get) => ({
               c.id !== city.id &&
               !(c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
           )
-        : [city, ...s.pinnedCities].slice(0, 5);
+        : [city, ...s.pinnedCities].slice(0, 3);
       try {
         localStorage.setItem(PINNED_KEY, JSON.stringify(next));
       } catch {
