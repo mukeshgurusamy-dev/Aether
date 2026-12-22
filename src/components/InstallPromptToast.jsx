@@ -32,9 +32,9 @@ function isIosSafari() {
 }
 
 const INSTALL_STAGES = [
-  { at: 18, label: 'Preparing offline sky...' },
-  { at: 52, label: 'Caching weather optics...' },
-  { at: 84, label: 'Pinning Aether app...' },
+  { at: 18, label: 'Preparing Aether...' },
+  { at: 52, label: 'Setting up live sky & sound...' },
+  { at: 84, label: 'Adding to home screen...' },
 ];
 
 export default function InstallPromptToast() {
@@ -174,12 +174,12 @@ export default function InstallPromptToast() {
                 <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 truncate">
                   <Sparkles className="w-3 h-3 text-sky-300 shrink-0" />
                   <span className="truncate">
-                    {deferredPrompt ? 'Instant Offline Sky' : 'Add Aether to Home Screen'}
+                    {deferredPrompt ? 'Live Weather, One Tap' : 'Add Aether to Home Screen'}
                   </span>
                 </div>
                 <p className="text-[9.5px] sm:text-[10px] font-mono-optical text-white/65 truncate">
                   {deferredPrompt
-                    ? '0s launch · Fullscreen atmospheric window'
+                    ? 'Instant launch · Fullscreen sky & sound'
                     : 'Tap Share → Add to Home Screen'}
                 </p>
               </>
@@ -195,7 +195,7 @@ export default function InstallPromptToast() {
                   </span>
                 </div>
                 <p className="text-[9.5px] font-mono-optical text-white/60 truncate">
-                  {phase === 'installed' ? 'Ready on your home screen' : 'Keeping your horizon lightweight'}
+                  {phase === 'installed' ? 'Open anytime from your home screen' : 'Instant, lightweight app'}
                 </p>
               </>
             )}
