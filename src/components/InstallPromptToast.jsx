@@ -174,7 +174,7 @@ export default function InstallPromptToast() {
                 <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 truncate">
                   <Sparkles className="w-3 h-3 text-sky-300 shrink-0" />
                   <span className="truncate">
-                    {deferredPrompt ? 'Live Weather, One Tap' : 'Add Aether to Home Screen'}
+                    {deferredPrompt ? 'Install Aether' : 'Add Aether to Home Screen'}
                   </span>
                 </div>
                 <p className="text-[9.5px] sm:text-[10px] font-mono-optical text-white/65 truncate">
