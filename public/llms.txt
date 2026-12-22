@@ -1,0 +1,14 @@
+# Aether
+
+> Aether is a real-time living atmospheric weather window featuring physical sky scattering, interactive wet-glass & frost optics, procedural spatial Web Audio soundscapes, and a 2.5D character reacting live to every city and hour on Earth.
+
+## Core Capabilities
+
+- [Aether Web App](https://aethers.app/): Interactive live weather horizon with 24-hour celestial timeline scrubbing, 7-day topographic outlook, Atmosphere Lab weather presets, and up to 3 pinned cities.
+- [Agentic Resource Discovery](https://aethers.app/.well-known/ard.json): Machine-readable ARD manifest describing Aether's web application capabilities and discovery metadata.
+
+## Weather & Environmental Data Sources
+
+- [Open-Meteo Forecast API](https://api.open-meteo.com/): Live current conditions, 24-hour hourly telemetry, and 7-day daily forecasts.
+- [Open-Meteo Air Quality API](https://air-quality-api.open-meteo.com/): Real-time US AQI, PM2.5, UV index, and Copernicus CAMS aerosol optical depth.
+- [Open-Meteo Geocoding API](https://geocoding-api.open-meteo.com/): Global city search and coordinate resolution.

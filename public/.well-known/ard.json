@@ -1,0 +1,23 @@
+{
+  "specVersion": "0.91",
+  "entries": [
+    {
+      "identifier": "urn:air:aethers.app:web:aether-weather",
+      "displayName": "Aether — Living Atmospheric Weather",
+      "description": "Real-time living weather window with physical sky scattering, interactive wet-glass and frost optics, 24-hour forecast scrubbing, 7-day outlook, and spatial Web Audio.",
+      "type": "application/vnd.aether.webapp+json",
+      "url": "https://aethers.app/llms.txt",
+      "representativeQueries": [
+        "Check live weather, temperature, wind, and sky conditions for any city",
+        "Explore 24-hour forecast timeline, air quality, and aurora visibility",
+        "Simulate rain, thunderstorm, snow, fog, and clear weather soundscapes"
+      ],
+      "capabilities": [
+        "LiveWeatherLookup",
+        "HourlyForecastScrub",
+        "AirQualityTelemetry",
+        "SpatialSoundscape"
+      ]
+    }
+  ]
+}

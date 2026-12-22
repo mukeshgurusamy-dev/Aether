@@ -180,10 +180,13 @@ export default function ChromaKeyVideo({
     if (!pv) return;
     if (preloadSrc && preloadSrc !== src) {
       if (pv.getAttribute('data-src') !== preloadSrc) {
-        pv.src = preloadSrc;
-        pv.setAttribute('data-src', preloadSrc);
-        pv.preload = 'auto';
-        pv.load();
+        const timer = setTimeout(() => {
+          pv.src = preloadSrc;
+          pv.setAttribute('data-src', preloadSrc);
+          pv.preload = 'metadata';
+          pv.load();
+        }, 450);
+        return () => clearTimeout(timer);
       }
     } else if (pv.getAttribute('data-src')) {
       pv.pause();

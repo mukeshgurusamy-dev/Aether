@@ -42,6 +42,27 @@ export default function App() {
   const setZenMode = useNowcastStore((s) => s.setZenMode);
 
   const [scrimOpacity, setScrimOpacity] = useState(0.26);
+  const [secondaryReady, setSecondaryReady] = useState(false);
+
+  // Defer secondary glass & overlay chunks slightly after first paint to minimize TBT
+  useEffect(() => {
+    let cancelled = false;
+    const enable = () => {
+      if (!cancelled) setSecondaryReady(true);
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(enable, { timeout: 250 });
+      return () => {
+        cancelled = true;
+        cancelIdleCallback?.(id);
+      };
+    }
+    const t = setTimeout(enable, 120);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, []);
 
   // Start unified single-rAF FrameScheduler + hook audio/lightning events
   useEffect(() => {
@@ -122,45 +143,41 @@ export default function App() {
     [setWeatherLoading, setWeatherData, setWeatherError]
   );
 
-  // Initial weather load: request live GPS first; fall back cleanly if denied/unavailable
+  // Initial weather load: auto-use GPS only if already granted (avoids prompting on page load);
+  // users can tap Locate anytime in TopOpticalBar for live GPS.
   useEffect(() => {
-    let settled = false;
     let userPickedCity = false;
 
-    const fallbackTimer = setTimeout(() => {
-      if (!settled && !userPickedCity) {
+    const tryAutoGeolocation = async () => {
+      if (typeof navigator !== 'undefined' && navigator.geolocation && navigator.permissions?.query) {
+        try {
+          const perm = await navigator.permissions.query({ name: 'geolocation' });
+          if (perm.state === 'granted') {
+            navigator.geolocation.getCurrentPosition(
+              async (pos) => {
+                const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+                if (!userPickedCity) loadCity(gpsCity);
+              },
+              () => {
+                if (!userPickedCity) loadCity(activeCity);
+              },
+              { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
+            );
+            return;
+          }
+        } catch {
+          // permissions API unsupported; fall back cleanly to activeCity
+        }
+      }
+      if (!userPickedCity) {
         loadCity(activeCity);
       }
-    }, 1800);
+    };
 
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          settled = true;
-          clearTimeout(fallbackTimer);
-          const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
-          if (!userPickedCity) {
-            loadCity(gpsCity);
-          }
-        },
-        () => {
-          settled = true;
-          clearTimeout(fallbackTimer);
-          if (!userPickedCity) {
-            loadCity(activeCity);
-          }
-        },
-        { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
-      );
-    } else {
-      settled = true;
-      clearTimeout(fallbackTimer);
-      loadCity(activeCity);
-    }
+    tryAutoGeolocation();
 
     return () => {
       userPickedCity = true;
-      clearTimeout(fallbackTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -320,20 +337,22 @@ export default function App() {
       />
 
       {/* Plane 4: Instanced Dual-Mode Wet-Glass Refraction + Corner Frost Vignette */}
-      <Suspense fallback={null}>
-        {profile.isWet && !zenMode && (
-          <WetGlassLayer
-            active={true}
-            intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
-            tempText={tempStr}
-            conditionLabel={profile.label}
-            labOpen={labOpen}
-          />
-        )}
-        {isFreezing && !profile.isWet && !zenMode && (
-          <FrostGlassLayer active={true} intensity={0.72} />
-        )}
-      </Suspense>
+      {secondaryReady && (
+        <Suspense fallback={null}>
+          {profile.isWet && !zenMode && (
+            <WetGlassLayer
+              active={true}
+              intensity={Math.min(1, 0.35 + (profile.rainRateMmHr || 4) * 0.05)}
+              tempText={tempStr}
+              conditionLabel={profile.label}
+              labOpen={labOpen}
+            />
+          )}
+          {isFreezing && !profile.isWet && !zenMode && (
+            <FrostGlassLayer active={true} intensity={0.72} />
+          )}
+        </Suspense>
+      )}
 
       {/* Plane 5: Zero-Card "Living Horizon" Optical HUD */}
       <TopOpticalBar onSelectCity={loadCity} />
@@ -361,12 +380,14 @@ export default function App() {
         daily={weatherData?.daily || []}
       />
 
-      <Suspense fallback={null}>
-        <TopographicWave daily={weatherData?.daily || []} />
-        <SoundFaderRack />
-        <AtmosphereLabBar />
-        <SpotlightSearch onSelectCity={loadCity} />
-      </Suspense>
+      {secondaryReady && (
+        <Suspense fallback={null}>
+          <TopographicWave daily={weatherData?.daily || []} />
+          <SoundFaderRack />
+          <AtmosphereLabBar />
+          <SpotlightSearch onSelectCity={loadCity} />
+        </Suspense>
+      )}
 
       {/* Subtle non-blocking status/error notice */}
       {isLoading && !weatherData && (
