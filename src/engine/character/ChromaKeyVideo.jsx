@@ -199,14 +199,6 @@ export default function ChromaKeyVideo({
     if (!v || !src) return;
 
     const meta = CLIP_META[src] || {};
-    // Reset to canonical #F22ACB before sampling the new clip
-    keyRef.current = {
-      cb: 0.72583,
-      cr: 0.86321,
-      r: 0.94902,
-      g: 0.16471,
-      b: 0.79608,
-    };
     const tryUnmute = Boolean(tryUnmuteOnStart || unmuteAudio);
     v.pause();
     v.src = src;
@@ -218,41 +210,7 @@ export default function ChromaKeyVideo({
     v.currentTime = 0;
     v.load();
 
-    let sampled = false;
-    const sampleCorner = () => {
-      if (sampled) return;
-      try {
-        if (!sampleCanvasRef.current) {
-          const sc = document.createElement('canvas');
-          sc.width = 1;
-          sc.height = 1;
-          sampleCanvasRef.current = sc;
-        }
-        const sctx = sampleCanvasRef.current.getContext('2d', { willReadFrequently: true });
-        if (sctx && v.videoWidth > 16) {
-          sctx.drawImage(v, 8, 8, 1, 1, 0, 0, 1, 1);
-          const d = sctx.getImageData(0, 0, 1, 1).data;
-          if (d[0] > d[1] + 35 && d[2] > d[1] + 18) {
-            const r = d[0] / 255;
-            const g = d[1] / 255;
-            const b = d[2] / 255;
-            keyRef.current = {
-              r,
-              g,
-              b,
-              cb: -0.114572 * r - 0.385428 * g + 0.5 * b + 0.5,
-              cr: 0.5 * r - 0.454153 * g - 0.045847 * b + 0.5,
-            };
-          }
-          sampled = true;
-        }
-      } catch {
-        // ignore cross-origin/read errors
-      }
-    };
-
     const startPlay = () => {
-      if (v.readyState >= 2) sampleCorner();
       const p = v.play();
       if (p && typeof p.catch === 'function') {
         p.catch(() => {
@@ -379,8 +337,52 @@ export default function ChromaKeyVideo({
     let rvfcHandle = null;
     let hasNewFrame = false;
     let hasTextureUploaded = false;
+    let uploadedSrc = null;
     let alive = true;
     let lastDrawnTime = -1;
+
+    const sampleBackdropKey = (vid) => {
+      try {
+        if (!sampleCanvasRef.current) {
+          const sc = document.createElement('canvas');
+          sc.width = 3;
+          sc.height = 1;
+          sampleCanvasRef.current = sc;
+        }
+        const sctx = sampleCanvasRef.current.getContext('2d', { willReadFrequently: true });
+        const vw = vid.videoWidth;
+        if (!sctx || vw <= 24) return;
+        const pts = [8, Math.floor(vw * 0.5), Math.max(8, vw - 12)];
+        let rSum = 0;
+        let gSum = 0;
+        let bSum = 0;
+        let count = 0;
+        for (let i = 0; i < pts.length; i++) {
+          sctx.drawImage(vid, pts[i], 8, 1, 1, i, 0, 1, 1);
+          const d = sctx.getImageData(i, 0, 1, 1).data;
+          if (d[0] > d[1] + 25 && d[2] > d[1] + 12) {
+            rSum += d[0] / 255;
+            gSum += d[1] / 255;
+            bSum += d[2] / 255;
+            count++;
+          }
+        }
+        if (count > 0) {
+          const r = rSum / count;
+          const g = gSum / count;
+          const b = bSum / count;
+          keyRef.current = {
+            r,
+            g,
+            b,
+            cb: -0.114572 * r - 0.385428 * g + 0.5 * b + 0.5,
+            cr: 0.5 * r - 0.454153 * g - 0.045847 * b + 0.5,
+          };
+        }
+      } catch {
+        // ignore cross-origin/read errors
+      }
+    };
 
     // Gate video texture upload to actual 24fps decoded frames via rVFC
     const onVideoFrame = () => {
@@ -397,8 +399,9 @@ export default function ChromaKeyVideo({
     const renderLoop = () => {
       if (!alive) return;
       if (!document.hidden && (video.readyState >= 2 || hasTextureUploaded)) {
-        const meta = CLIP_META[propsRef.current.src] || {};
+        const curSrc = propsRef.current.src;
         if (video.readyState >= 2) {
+          const meta = CLIP_META[curSrc] || {};
           // Exact Clip 8 stride-boundary seamless loop (0.000s - 3.542s)
           if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
             video.currentTime = 0.0;
@@ -417,7 +420,12 @@ export default function ChromaKeyVideo({
           }
 
           const timeMoved = Math.abs(video.currentTime - lastDrawnTime) > 0.001;
-          if (hasNewFrame || timeMoved || typeof video.requestVideoFrameCallback !== 'function') {
+          const srcSwapped = uploadedSrc !== curSrc;
+          if (srcSwapped || hasNewFrame || timeMoved || typeof video.requestVideoFrameCallback !== 'function') {
+            if (srcSwapped) {
+              sampleBackdropKey(video);
+              uploadedSrc = curSrc;
+            }
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
             hasNewFrame = false;
@@ -426,6 +434,7 @@ export default function ChromaKeyVideo({
           }
         }
 
+        const meta = CLIP_META[uploadedSrc || curSrc] || {};
         const [tr, tg, tb] = hexToNormRgb(propsRef.current.ambientTint);
 
         gl.clearColor(0, 0, 0, 0);
@@ -437,8 +446,8 @@ export default function ChromaKeyVideo({
         const k = keyRef.current;
         gl.uniform2f(loc.uKeyCbCr, k.cb, k.cr);
         gl.uniform3f(loc.uKeyRgb, k.r, k.g, k.b);
-        gl.uniform1f(loc.uSimilarity, 0.16);
-        gl.uniform1f(loc.uSmoothness, 0.085);
+        gl.uniform1f(loc.uSimilarity, 0.195);
+        gl.uniform1f(loc.uSmoothness, 0.095);
         gl.uniform1f(loc.uFloorCrop, meta.floorCrop ?? 0.99);
         gl.uniform1f(loc.uGlowFeather, meta.hasGlowFeather ? 1.0 : 0.0);
         gl.uniform1f(loc.uFlashBoost, meta.isFlashSync ? runtime.lightningFlash : 0.0);
