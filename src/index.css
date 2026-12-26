@@ -27,6 +27,7 @@ body,
   background: #070b14;
   font-family: var(--font-sans);
   overscroll-behavior: none;
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -151,13 +152,23 @@ input[type='range'].optical-fader::-moz-range-thumb {
   animation: shimmerPulse 2.2s ease-in-out infinite;
 }
 
-/* Hide scrollbars cleanly for horizontal mobile ribbon */
+/* Hide scrollbars cleanly for horizontal mobile ribbon with fluid touch momentum */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.aether-wave-sheet,
+[cmdk-list] {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 /* cmdk Spotlight styling overrides */

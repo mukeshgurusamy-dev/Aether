@@ -130,11 +130,17 @@ export default function InstallPromptToast() {
 
   const handleInstall = async () => {
     const promptEvt = deferredPrompt || window.__aetherInstallPrompt;
+    startProgressAnimation();
     if (!promptEvt) {
-      setManualHint(true);
+      // Smoothly animate preparation percentage before showing the browser menu guide
+      setTimeout(() => {
+        clearInterval(progressTimerRef.current);
+        setProgress(100);
+        setPhase('idle');
+        setManualHint(true);
+      }, 950);
       return;
     }
-    startProgressAnimation();
     try {
       await promptEvt.prompt();
       const choice = await promptEvt.userChoice;

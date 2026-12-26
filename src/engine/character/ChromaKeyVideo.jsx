@@ -221,10 +221,11 @@ export default function ChromaKeyVideo({
       }
     };
 
-    startPlay();
-    if (!idleMatches) {
+    // Call play() cleanly once ready (avoids triple play() promise race on mobile Chrome)
+    if (v.readyState >= 2) {
+      startPlay();
+    } else {
       v.addEventListener('loadeddata', startPlay, { once: true });
-      v.addEventListener('canplay', startPlay, { once: true });
     }
 
     const handleEnded = () => {
@@ -259,7 +260,6 @@ export default function ChromaKeyVideo({
 
     return () => {
       v.removeEventListener('loadeddata', startPlay);
-      v.removeEventListener('canplay', startPlay);
       v.removeEventListener('ended', handleEnded);
     };
   }, [src, preloadSrc, loop]);
@@ -574,21 +574,23 @@ export default function ChromaKeyVideo({
   }, []);
 
   return (
-    <div className={className} style={style}>
-      <canvas ref={canvasRef} className="w-full h-full block pointer-events-none" />
+    <div className={`relative ${className}`} style={style}>
+      <canvas ref={canvasRef} className="relative z-10 w-full h-full block pointer-events-none" />
       <video
         ref={videoARef}
-        style={{ position: 'fixed', width: '2px', height: '2px', opacity: 0.001, pointerEvents: 'none', left: '-10px', top: '-10px' }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.01, pointerEvents: 'none', zIndex: 0 }}
         muted
         playsInline
         preload="auto"
+        disableRemotePlayback
       />
       <video
         ref={videoBRef}
-        style={{ position: 'fixed', width: '2px', height: '2px', opacity: 0.001, pointerEvents: 'none', left: '-10px', top: '-10px' }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.01, pointerEvents: 'none', zIndex: 0 }}
         muted
         playsInline
         preload="auto"
+        disableRemotePlayback
       />
     </div>
   );
