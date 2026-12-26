@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aether-shell-v2';
+const CACHE_NAME = 'aether-shell-v3';
 const SHELL_URLS = [
   '/',
   '/index.html',

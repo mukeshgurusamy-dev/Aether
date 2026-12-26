@@ -43,10 +43,10 @@ export const QUALITY_PROFILES = {
   0: {
     tier: 0,
     name: 'Eco',
-    mapDprCap: 0.85,
+    mapDprCap: 0.9,
     lodMaxZoomLevels: 5.0,
     lodTileRatio: 1.0,
-    particleScale: 0.35,
+    particleScale: 0.65,
     wetGlassEnabled: true,
     wetGlassDprCap: 1.0,
     wetGlassMaxDrops: 26,
