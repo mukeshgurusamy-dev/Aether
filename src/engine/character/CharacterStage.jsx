@@ -35,6 +35,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   const foleyFiredRef = useRef(false);
   const runStartRef = useRef(0);
   const walkStartedRef = useRef(false);
+  const beat3TriggeredRef = useRef(false);
   const walkEndTimerRef = useRef(null);
 
   const weatherClip = profile?.clip || CHARACTER_CLIPS.sunny;
@@ -71,6 +72,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     prevIntroForWalkRef.current = introSequenceId;
     if (enteredBeat2) {
       walkStartedRef.current = false;
+      beat3TriggeredRef.current = false;
       runStartRef.current = performance.now();
     }
   }, [introSequenceId, beat, sceneKey]);
@@ -155,9 +157,10 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       return () => clearTimeout(id);
     }
     if (beat === 'beat2_run') {
-      // Fallback only if video fails to load within 11s; normal completion is driven from handleTimeUpdate once walk starts
+      // Fallback only if video fails to load within 11s; normal completion is driven by elapsed >= 1 + walkEndTimerRef
       const fallbackId = setTimeout(() => {
         if (useNowcastStore.getState().beat === 'beat2_run' && !walkStartedRef.current) {
+          beat3TriggeredRef.current = true;
           setBeat('beat3_wave');
         }
       }, 11000);
@@ -179,7 +182,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       return () => clearTimeout(id);
     }
     return undefined;
-  }, [beat, introSequenceId, sceneKey, setBeat]);
+  }, [beat, introSequenceId, setBeat]);
 
   // Direct DOM positioning locked to FrameScheduler
   useEffect(() => {
@@ -212,6 +215,12 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
           ? Math.min(1, Math.max(0, (now - runStartRef.current) / 4600))
           : 0;
         centerX = startX + (endX - startX) * elapsed;
+        // Single source of truth: the exact frame he reaches endX, transition to Beat 3 (skid & wave)
+        if (walkStartedRef.current && elapsed >= 1 && !beat3TriggeredRef.current) {
+          beat3TriggeredRef.current = true;
+          clearTimeout(walkEndTimerRef.current);
+          useNowcastStore.getState().setBeat('beat3_wave');
+        }
       } else {
         centerX = endX;
       }
@@ -251,7 +260,8 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
         runStartRef.current = performance.now() - Math.min((currentTime || 0) * 1000, 250);
         clearTimeout(walkEndTimerRef.current);
         walkEndTimerRef.current = setTimeout(() => {
-          if (useNowcastStore.getState().beat === 'beat2_run') {
+          if (useNowcastStore.getState().beat === 'beat2_run' && !beat3TriggeredRef.current) {
+            beat3TriggeredRef.current = true;
             setBeat('beat3_wave');
           }
         }, 4650);
