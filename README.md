@@ -6,7 +6,7 @@
 
 **A real-time, zero-card atmospheric window that turns global weather telemetry into physical sky optics, interactive wet-glass & frost refraction, procedural Web Audio soundscapes, and a 2.5D character reacting live to every city and hour on Earth.**
 
-[![Live App](https://img.shields.io/badge/Live%20Demo-www.aethers.app-38bdf8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://www.aethers.app/)
+[![Live Site](https://img.shields.io/badge/Live%20Demo-www.aethers.app-38bdf8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://www.aethers.app/)
 [![React 19](https://img.shields.io/badge/React-19-0ea5e9?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
 [![Vite 6](https://img.shields.io/badge/Vite-6-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 [![WebGL2](https://img.shields.io/badge/WebGL2-Shaders-10b981?style=for-the-badge&logo=webgl&logoColor=white)](#architecture)
