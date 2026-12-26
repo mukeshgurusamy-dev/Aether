@@ -235,10 +235,10 @@ input[type='range'].optical-fader::-moz-range-thumb {
   .aether-hero {
     padding-left: 0.625rem;
     padding-right: 0.625rem;
-    top: calc(64px + env(safe-area-inset-top)) !important;
+    top: calc(74px + env(safe-area-inset-top)) !important;
   }
   .aether-hero.is-lab-open {
-    top: calc(104px + env(safe-area-inset-top)) !important;
+    top: calc(114px + env(safe-area-inset-top)) !important;
   }
   .aether-hero-temp {
     font-size: clamp(2.1rem, 12vw, 2.85rem);
@@ -268,7 +268,7 @@ input[type='range'].optical-fader::-moz-range-thumb {
   }
 
   .aether-lab-bar {
-    top: calc(64px + env(safe-area-inset-top));
+    top: calc(74px + env(safe-area-inset-top));
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
@@ -278,7 +278,7 @@ input[type='range'].optical-fader::-moz-range-thumb {
   }
 
   .aether-sound-rack {
-    top: calc(66px + env(safe-area-inset-top));
+    top: calc(76px + env(safe-area-inset-top));
     left: 0.5rem;
     right: 0.5rem;
     width: auto;
