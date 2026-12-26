@@ -315,9 +315,8 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
               <span>Tap for Sound</span>
             </button>
           )}
-          {(isScrubbing || activePresetId !== 'live') && (
+          {activePresetId !== 'live' && !isScrubbing && (
             <span className="aether-preview-badge px-2.5 py-1 rounded-full bg-[#070b14]/50 border border-white/15 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest text-amber-200/90 optical-text-shadow truncate max-w-[54vw] sm:max-w-none">
-              {previewTimeLabel ? `${previewTimeLabel} · ` : ''}
               {profile?.label || 'Scene'}
             </span>
           )}
