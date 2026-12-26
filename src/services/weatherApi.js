@@ -146,6 +146,76 @@ export async function reverseLookupCity(lat, lng, { signal } = {}) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return DEFAULT_CITY;
   }
+
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const gpsId = `gps-${lat.toFixed(3)}-${lng.toFixed(3)}`;
+
+  // Tier 0: Local proximity cache (~1.5 km) — 0ms, 0 network calls for repeat visits in same area
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('aether_current_location_v1') : null;
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (
+        saved &&
+        typeof saved.name === 'string' &&
+        saved.name.trim() &&
+        saved.name !== 'Your Location' &&
+        Number.isFinite(saved.latitude) &&
+        Number.isFinite(saved.longitude) &&
+        Math.abs(saved.latitude - lat) < 0.015 &&
+        Math.abs(saved.longitude - lng) < 0.015
+      ) {
+        return {
+          ...saved,
+          id: gpsId,
+          latitude: lat,
+          longitude: lng,
+          timezone: saved.timezone || localTz,
+          isCurrentLocation: true,
+        };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  // Tier 1: BigDataCloud Free Client-Side Reverse Geocoding (CORS-native, no API key, scales per device)
+  try {
+    const bdcParams = new URLSearchParams({
+      latitude: String(lat),
+      longitude: String(lng),
+      localityLanguage: 'en',
+    });
+    const bdcRes = await fetchWithTimeout(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?${bdcParams.toString()}`,
+      { signal, headers: { Accept: 'application/json' } },
+      6000
+    );
+    if (bdcRes.ok) {
+      const data = await bdcRes.json();
+      const name =
+        (data.city || '').trim() ||
+        (data.locality || '').trim() ||
+        (data.principalSubdivision || '').trim();
+      if (name) {
+        return {
+          id: gpsId,
+          name,
+          admin1: (data.principalSubdivision || '').trim(),
+          country: (data.countryName || '').trim(),
+          country_code: (data.countryCode || '').trim().toUpperCase(),
+          latitude: lat,
+          longitude: lng,
+          timezone: localTz,
+          isCurrentLocation: true,
+        };
+      }
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError' && signal?.aborted) throw err;
+  }
+
+  // Tier 2: OpenStreetMap Nominatim backup (only called if BigDataCloud is unreachable)
   try {
     const params = new URLSearchParams({
       lat: String(lat),
@@ -154,35 +224,37 @@ export async function reverseLookupCity(lat, lng, { signal } = {}) {
       zoom: '10',
     });
     const url = `https://nominatim.openstreetmap.org/reverse?${params.toString()}`;
-    const res = await fetchWithTimeout(url, {
-      signal,
-      headers: { Accept: 'application/json' },
-    });
+    const res = await fetchWithTimeout(
+      url,
+      { signal, headers: { Accept: 'application/json' } },
+      6000
+    );
     if (!res.ok) throw new Error('Reverse geocode failed');
     const data = await res.json();
     const addr = data.address || {};
     const name = addr.city || addr.town || addr.village || addr.state_district || addr.state || 'Your Location';
     return {
-      id: `gps-${lat.toFixed(3)}-${lng.toFixed(3)}`,
+      id: gpsId,
       name,
       admin1: addr.state || '',
       country: addr.country || '',
       country_code: (addr.country_code || '').toUpperCase(),
       latitude: lat,
       longitude: lng,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      timezone: localTz,
       isCurrentLocation: true,
     };
   } catch {
+    // Tier 3: Guaranteed graceful fallback so Open-Meteo live weather still loads cleanly
     return {
-      id: `gps-${lat.toFixed(3)}-${lng.toFixed(3)}`,
+      id: gpsId,
       name: 'Your Location',
       admin1: '',
       country: '',
       country_code: '',
       latitude: lat,
       longitude: lng,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      timezone: localTz,
       isCurrentLocation: true,
     };
   }
