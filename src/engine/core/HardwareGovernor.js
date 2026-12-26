@@ -161,12 +161,13 @@ class HardwareGovernor {
 
     this.emaMs = this.emaMs * 0.9 + dtMs * 0.1;
 
-    // Fast step-down (30 sustained frames over 112% budget)
-    if (this.emaMs > this.targetBudgetMs * 1.12) {
+    // Fast step-down (60 sustained frames over 125% budget; keep at least Tier 1 on mobile unless severe)
+    if (this.emaMs > this.targetBudgetMs * 1.25) {
       this.slowFrames++;
       this.fastFrames = 0;
-      if (this.slowFrames >= 30) {
-        this.setTier(this.tier - 1);
+      if (this.slowFrames >= 60) {
+        const minTier = this.emaMs > 45 ? 0 : 1;
+        this.setTier(Math.max(minTier, this.tier - 1));
       }
     } else if (this.emaMs < this.targetBudgetMs * 0.75) {
       // Slow step-up (180 sustained frames under 75% budget)

@@ -18,16 +18,12 @@ import { runtime } from '../../store/useNowcastStore.js';
 
 const VERT_SRC = `#version 300 es
 precision highp float;
+layout(location = 0) in vec2 aPos;
 out vec2 vUv;
 void main() {
-  // Single zero-VBO fullscreen triangle covering clip space [-1, 1]
-  vec2 pos = vec2(
-    float((gl_VertexID & 1) << 2) - 1.0,
-    float((gl_VertexID & 2) << 1) - 1.0
-  );
   // Flip V in shader so UNPACK_FLIP_Y_WEBGL stays false
-  vUv = vec2(pos.x * 0.5 + 0.5, 0.5 - pos.y * 0.5);
-  gl_Position = vec4(pos, 0.0, 1.0);
+  vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+  gl_Position = vec4(aPos, 0.0, 1.0);
 }
 `;
 
@@ -354,50 +350,75 @@ export default function ChromaKeyVideo({
       };
     }
 
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return;
+    let program = null;
+    let loc = null;
+    let tex = null;
+    let vao = null;
+    let vbo = null;
 
-    const program = gl.createProgram();
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      return;
-    }
+    const setupGL = () => {
+      const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+      const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      if (!vs || !fs) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        return false;
+      }
 
-    const loc = {
-      uVideo: gl.getUniformLocation(program, 'uVideo'),
-      uKeyCbCr: gl.getUniformLocation(program, 'uKeyCbCr'),
-      uKeyRgb: gl.getUniformLocation(program, 'uKeyRgb'),
-      uSimilarity: gl.getUniformLocation(program, 'uSimilarity'),
-      uSmoothness: gl.getUniformLocation(program, 'uSmoothness'),
-      uFloorCrop: gl.getUniformLocation(program, 'uFloorCrop'),
-      uGlowFeather: gl.getUniformLocation(program, 'uGlowFeather'),
-      uFlashBoost: gl.getUniformLocation(program, 'uFlashBoost'),
-      uAmbientTint: gl.getUniformLocation(program, 'uAmbientTint'),
-      uTintStrength: gl.getUniformLocation(program, 'uTintStrength'),
-      uFlipX: gl.getUniformLocation(program, 'uFlipX'),
+      program = gl.createProgram();
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        program = null;
+        return false;
+      }
+
+      loc = {
+        uVideo: gl.getUniformLocation(program, 'uVideo'),
+        uKeyCbCr: gl.getUniformLocation(program, 'uKeyCbCr'),
+        uKeyRgb: gl.getUniformLocation(program, 'uKeyRgb'),
+        uSimilarity: gl.getUniformLocation(program, 'uSimilarity'),
+        uSmoothness: gl.getUniformLocation(program, 'uSmoothness'),
+        uFloorCrop: gl.getUniformLocation(program, 'uFloorCrop'),
+        uGlowFeather: gl.getUniformLocation(program, 'uGlowFeather'),
+        uFlashBoost: gl.getUniformLocation(program, 'uFlashBoost'),
+        uAmbientTint: gl.getUniformLocation(program, 'uAmbientTint'),
+        uTintStrength: gl.getUniformLocation(program, 'uTintStrength'),
+        uFlipX: gl.getUniformLocation(program, 'uFlipX'),
+      };
+
+      // Explicit VAO + VBO fullscreen triangle (required by Adreno/Mali Android GLES drivers)
+      vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+      // Tight 1x1 dummy pre-warm to compile PSO before Beat 1
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([242, 42, 203, 255]));
+      gl.useProgram(program);
+      gl.colorMask(false, false, false, false);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.colorMask(true, true, true, true);
+      return true;
     };
 
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-
-    // Tight 1x1 dummy pre-warm to compile PSO before Beat 1
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([242, 42, 203, 255]));
-    gl.useProgram(program);
-    gl.colorMask(false, false, false, false);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.colorMask(true, true, true, true);
+    if (!setupGL()) return;
 
     let rafId = null;
     let rvfcA = null;
@@ -414,9 +435,11 @@ export default function ChromaKeyVideo({
       contextLost = true;
     };
     const onContextRestored = () => {
-      contextLost = false;
-      uploadedSrc = null;
-      hasTextureUploaded = false;
+      if (setupGL()) {
+        contextLost = false;
+        uploadedSrc = null;
+        hasTextureUploaded = false;
+      }
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
@@ -531,6 +554,7 @@ export default function ChromaKeyVideo({
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(program);
+        gl.bindVertexArray(vao);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.uniform1i(loc.uVideo, 0);
@@ -569,8 +593,10 @@ export default function ChromaKeyVideo({
         vid.removeAttribute('data-src');
         vid.load();
       });
-      gl.deleteTexture(tex);
-      gl.deleteProgram(program);
+      if (tex) gl.deleteTexture(tex);
+      if (vbo) gl.deleteBuffer(vbo);
+      if (vao) gl.deleteVertexArray(vao);
+      if (program) gl.deleteProgram(program);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
