@@ -120,6 +120,12 @@ function hexToNormRgb(hex) {
   ];
 }
 
+function isAndroidChrome() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /Android/i.test(ua) && /Chrome\//i.test(ua);
+}
+
 export default function ChromaKeyVideo({
   src,
   preloadSrc,
@@ -142,7 +148,7 @@ export default function ChromaKeyVideo({
   const videoBRef = useRef(null);
   const activeSlotRef = useRef(0);
   const sampleCanvasRef = useRef(null);
-  const [force2D, setForce2D] = useState(false);
+  const [force2D, setForce2D] = useState(() => isAndroidChrome());
   const getActiveVideo = () => (activeSlotRef.current === 0 ? videoARef.current : videoBRef.current);
   const getIdleVideo = () => (activeSlotRef.current === 0 ? videoBRef.current : videoARef.current);
   const keyRef = useRef({
@@ -662,7 +668,7 @@ export default function ChromaKeyVideo({
       <canvas key={force2D ? '2d' : 'gl'} ref={canvasRef} className="relative z-10 w-full h-full block pointer-events-none" />
       <video
         ref={videoARef}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.01, pointerEvents: 'none', zIndex: 0 }}
+        style={{ position: 'absolute', left: 0, top: 0, width: '4px', height: '4px', opacity: 0.001, pointerEvents: 'none', zIndex: 0 }}
         muted
         playsInline
         preload="auto"
@@ -670,7 +676,7 @@ export default function ChromaKeyVideo({
       />
       <video
         ref={videoBRef}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.01, pointerEvents: 'none', zIndex: 0 }}
+        style={{ position: 'absolute', left: 0, top: 0, width: '4px', height: '4px', opacity: 0.001, pointerEvents: 'none', zIndex: 0 }}
         muted
         playsInline
         preload="auto"

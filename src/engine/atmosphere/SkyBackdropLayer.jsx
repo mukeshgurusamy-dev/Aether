@@ -44,7 +44,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: true });
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     let width = window.innerWidth;
@@ -101,6 +101,8 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
     }
     let ripCursor = 0;
     let ripSpawnAcc = 0;
+    let cachedGradKey = '';
+    let cachedGrad = null;
 
     const unsub = frameScheduler.register('sky', (dt, t) => {
       const { palette: pal, solar: sol, profile: prof, current: cur, biome: curBiome, visible: isVis } = propsRef.current;
@@ -109,7 +111,26 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
       const ch = canvas.clientHeight || window.innerHeight;
       if (Math.abs(cw - width) > 1 || Math.abs(ch - height) > 1) resize();
 
-      ctx.clearRect(0, 0, width, height);
+      // Paint full 5-stop atmospheric sky gradient directly into opaque 2D canvas
+      const top = pal?.skyTop || '#1559ad';
+      const horizon = pal?.horizon || '#cfe6fb';
+      const ground = pal?.fog || '#1b2638';
+      const nightFlag = prof?.isNight ? '1' : '0';
+      const gradKey = `${top}|${horizon}|${ground}|${nightFlag}|${height}`;
+      if (gradKey !== cachedGradKey || !cachedGrad) {
+        cachedGradKey = gradKey;
+        const mid = lerpHexOklab(top, horizon, 0.55);
+        const groundDeep = lerpHexOklab(ground, '#070b14', prof?.isNight ? 0.76 : 0.48);
+        const g = ctx.createLinearGradient(0, 0, 0, height);
+        g.addColorStop(0, top);
+        g.addColorStop(0.46, mid);
+        g.addColorStop(0.74, horizon);
+        g.addColorStop(0.86, ground);
+        g.addColorStop(1, groundDeep);
+        cachedGrad = g;
+      }
+      ctx.fillStyle = cachedGrad;
+      ctx.fillRect(0, 0, width, height);
 
       const alt = sol?.altitudeDeg ?? 35;
       const az = sol?.azimuthDeg ?? 180;
