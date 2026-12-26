@@ -362,10 +362,51 @@ input[type='range'].optical-fader::-moz-range-thumb {
 
   .aether-wave-sheet {
     bottom: calc(36px + env(safe-area-inset-bottom));
-    padding: 0.75rem 0.625rem;
+    padding: 0.65rem 0.55rem;
   }
   .aether-wave-title {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+  }
+  .aether-wave-tab {
+    font-size: 0.5625rem;
+    padding: 0.2rem 0.45rem;
+  }
+  .aether-wave-spotlight {
+    padding: 0.4rem 0.55rem;
+    margin-bottom: 0.5rem;
+  }
+  .aether-wave-day-pill {
+    font-size: 0.54rem;
+    padding: 0.12rem 0.4rem;
+  }
+  .aether-wave-cond {
     font-size: 0.6875rem;
+  }
+  .aether-wave-stats {
+    font-size: 0.5625rem;
+    gap: 0.45rem;
+  }
+  .aether-wave-svg {
+    height: 7.25rem;
+  }
+  .aether-wave-daybtn {
+    min-height: 36px;
+    padding: 0.2rem 0.1rem;
+  }
+  .aether-wave-list-row {
+    min-height: 38px;
+    padding: 0.35rem 0.35rem;
+    gap: 0.4rem;
+  }
+  .aether-wave-list-day {
+    width: 2.25rem;
+    font-size: 0.625rem;
+  }
+  .aether-wave-list-cond,
+  .aether-wave-list-rain,
+  .aether-wave-list-temp {
+    font-size: 0.6rem;
   }
 
   .aether-spotlight {

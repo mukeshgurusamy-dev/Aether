@@ -24,9 +24,9 @@ export default function TopographicWave({ daily = [] }) {
 
   const chart = useMemo(() => {
     if (!daily || daily.length === 0) return null;
-    const W = 840;
-    const H = 172;
-    const padX = 52;
+    const W = 560;
+    const H = 152;
+    const padX = 36;
     const padTop = 30;
     const padBot = 36;
 
@@ -84,15 +84,15 @@ export default function TopographicWave({ daily = [] }) {
 
   return (
     <div
-      className="aether-wave-sheet fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-8 lg:px-10 py-3.5 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[72dvh] overflow-y-auto animate-optical-bloom"
+      className="aether-wave-sheet fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-6 lg:px-10 py-3 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[76dvh] overflow-y-auto overflow-x-hidden animate-optical-bloom"
       role="dialog"
       aria-label="7-day weather outlook"
     >
-      <div className="max-w-[min(95vw,1440px)] 2xl:max-w-[1720px] mx-auto">
+      <div className="max-w-[min(96vw,1440px)] 2xl:max-w-[1720px] mx-auto w-full min-w-0">
         {/* Header: Title + Wave/List Toggle + Close */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-5 min-w-0">
-            <span className="aether-wave-title font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.18em] text-white/95 font-medium">
+        <div className="aether-wave-header flex flex-wrap items-center justify-between gap-2 mb-2.5 sm:mb-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-5 min-w-0">
+            <span className="aether-wave-title font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.16em] sm:tracking-[0.18em] text-white/95 font-medium truncate">
               7-Day Weather Outlook
             </span>
 
@@ -114,10 +114,10 @@ export default function TopographicWave({ daily = [] }) {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Wave / List View Toggle */}
             <div
-              className="inline-flex items-center p-0.5 rounded-full border border-white/18 bg-white/[0.04] text-[10px] sm:text-[11px] font-mono-optical"
+              className="aether-wave-tabs inline-flex items-center p-0.5 rounded-full border border-white/18 bg-white/[0.04] text-[10px] sm:text-[11px] font-mono-optical"
               role="tablist"
               aria-label="Forecast view mode"
             >
@@ -126,7 +126,7 @@ export default function TopographicWave({ daily = [] }) {
                 role="tab"
                 aria-selected={viewMode === 'wave'}
                 onClick={() => setViewMode('wave')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
+                className={`aether-wave-tab inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
                   viewMode === 'wave' ? 'bg-white text-[#070b14] font-semibold' : 'text-white/75 hover:text-white'
                 }`}
               >
@@ -138,7 +138,7 @@ export default function TopographicWave({ daily = [] }) {
                 role="tab"
                 aria-selected={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
+                className={`aether-wave-tab inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
                   viewMode === 'list' ? 'bg-white text-[#070b14] font-semibold' : 'text-white/75 hover:text-white'
                 }`}
               >
@@ -150,7 +150,7 @@ export default function TopographicWave({ daily = [] }) {
             <button
               type="button"
               onClick={() => setWaveOpen(false)}
-              className="text-white/65 hover:text-white p-1.5 cursor-pointer"
+              className="text-white/65 hover:text-white p-1 sm:p-1.5 cursor-pointer"
               aria-label="Close 7-day forecast"
             >
               <X className="w-4 h-4" />
@@ -160,14 +160,16 @@ export default function TopographicWave({ daily = [] }) {
 
         {/* Selected Day Spotlight Strip (Always clear & structured) */}
         {activeDay && (
-          <div className="mb-3 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/12 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-optical">
-            <div className="flex items-center gap-2.5">
-              <span className="px-2 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/35 text-sky-200 font-semibold uppercase tracking-wider text-[10px]">
+          <div className="aether-wave-spotlight mb-2.5 sm:mb-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/[0.05] border border-white/12 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs font-mono-optical min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="aether-wave-day-pill px-2 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/35 text-sky-200 font-semibold uppercase tracking-wider text-[10px] shrink-0">
                 {activeDay.label}
               </span>
-              <span className="font-display text-sm text-white font-medium">{activeDay.condition}</span>
+              <span className="aether-wave-cond font-display text-xs sm:text-sm text-white font-medium truncate">
+                {activeDay.condition}
+              </span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 sm:gap-5 text-[11px] text-white/80">
+            <div className="aether-wave-stats flex flex-wrap items-center gap-2.5 sm:gap-5 text-[10.5px] sm:text-[11px] text-white/80">
               <span>
                 H <strong className="text-white">{formatTemp(activeDay.rawHigh, unit)}</strong> / L{' '}
                 <strong className="text-white/85">{formatTemp(activeDay.rawLow, unit)}</strong>
@@ -180,9 +182,8 @@ export default function TopographicWave({ daily = [] }) {
         )}
 
         {viewMode === 'wave' ? (
-          <div className="overflow-x-auto no-scrollbar">
-            <div className="min-w-[540px] sm:min-w-0">
-              <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="w-full h-36 sm:h-44 2xl:h-52 overflow-visible select-none">
+          <div className="w-full min-w-0">
+            <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="aether-wave-svg w-full h-32 sm:h-40 md:h-44 2xl:h-52 overflow-visible select-none">
               <defs>
                 <linearGradient id="tempOklchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor={chart.strokeStart} />
@@ -195,7 +196,7 @@ export default function TopographicWave({ daily = [] }) {
               </defs>
 
               <path d={chart.bandArea} fill="url(#bandFillGrad)" />
-              <path d={chart.highLine} fill="none" stroke="url(#tempOklchGrad)" strokeWidth="8" strokeOpacity="0.18" />
+              <path d={chart.highLine} fill="none" stroke="url(#tempOklchGrad)" strokeWidth="7" strokeOpacity="0.18" />
               <path d={chart.highLine} fill="none" stroke="url(#tempOklchGrad)" strokeWidth="2.4" />
               <path
                 d={chart.lowLine}
@@ -214,7 +215,7 @@ export default function TopographicWave({ daily = [] }) {
                     className="cursor-pointer"
                   >
                     {/* Invisible generous touch target per column */}
-                    <rect x={p.x - 42} y={0} width={84} height={chart.H} fill="transparent" />
+                    <rect x={p.x - 36} y={0} width={72} height={chart.H} fill="transparent" />
 
                     {isSelected && (
                       <line
@@ -222,7 +223,7 @@ export default function TopographicWave({ daily = [] }) {
                         y1={10}
                         x2={p.x}
                         y2={chart.H - 22}
-                        stroke="rgba(125, 211, 252, 0.4)"
+                        stroke="rgba(125, 211, 252, 0.45)"
                         strokeWidth="1.2"
                         strokeDasharray="3 3"
                       />
@@ -233,7 +234,7 @@ export default function TopographicWave({ daily = [] }) {
                         x1={p.x}
                         y1={p.yLow + 8}
                         x2={p.x}
-                        y2={p.yLow + 8 + (p.prob / 100) * 24}
+                        y2={p.yLow + 8 + (p.prob / 100) * 20}
                         stroke="rgba(56, 189, 248, 0.72)"
                         strokeWidth="2.2"
                         strokeLinecap="round"
@@ -250,10 +251,10 @@ export default function TopographicWave({ daily = [] }) {
 
                     <text
                       x={p.x}
-                      y={p.yHigh - 12}
+                      y={p.yHigh - 11}
                       textAnchor="middle"
                       fill="#ffffff"
-                      fontSize="12"
+                      fontSize="14"
                       fontFamily="JetBrains Mono, monospace"
                       fontWeight={isSelected ? '700' : '500'}
                     >
@@ -264,17 +265,17 @@ export default function TopographicWave({ daily = [] }) {
                       y={p.yLow + 17}
                       textAnchor="middle"
                       fill="rgba(255,255,255,0.68)"
-                      fontSize="10"
+                      fontSize="11.5"
                       fontFamily="JetBrains Mono, monospace"
                     >
                       {formatTemp(p.rawLow, unit)}
                     </text>
                     <text
                       x={p.x}
-                      y={chart.H - 8}
+                      y={chart.H - 6}
                       textAnchor="middle"
-                      fill={isSelected ? '#7dd3fc' : 'rgba(255,255,255,0.85)'}
-                      fontSize="11"
+                      fill={isSelected ? '#7dd3fc' : 'rgba(255,255,255,0.88)'}
+                      fontSize="12.5"
                       fontWeight={isSelected ? '700' : '500'}
                       fontFamily="Plus Jakarta Sans, sans-serif"
                     >
@@ -285,8 +286,8 @@ export default function TopographicWave({ daily = [] }) {
               })}
             </svg>
 
-            {/* Touchable 7-day structured summary buttons in exact order */}
-            <div className="mt-2 grid grid-cols-7 gap-1 border-t border-white/10 pt-2">
+            {/* Touchable 7-day structured summary buttons — zero overflow on mobile, tablet & desktop */}
+            <div className="aether-wave-grid mt-1.5 sm:mt-2 grid grid-cols-7 gap-0.5 sm:gap-1 border-t border-white/10 pt-1.5 sm:pt-2">
               {chart.pts.map((p) => {
                 const isSelected = p.index === safeIdx;
                 return (
@@ -294,20 +295,20 @@ export default function TopographicWave({ daily = [] }) {
                     key={p.date || p.label}
                     type="button"
                     onClick={() => setSelectedIdx(p.index)}
-                    className={`min-w-0 min-h-[44px] px-1 py-1.5 rounded-lg text-center transition-colors cursor-pointer ${
+                    className={`aether-wave-daybtn min-w-0 min-h-[40px] sm:min-h-[44px] px-0.5 sm:px-1 py-1 sm:py-1.5 rounded-lg text-center transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-sky-400/18 border border-sky-300/40'
                         : 'hover:bg-white/[0.06] border border-transparent'
                     }`}
                   >
-                    <p className="text-[10px] sm:text-[11px] font-medium text-white/90 truncate">{p.condition}</p>
-                    <p className="text-[9px] sm:text-[10px] font-mono-optical text-sky-300/90 mt-0.5">
-                      {p.prob > 5 ? `${p.prob}% rain` : 'Dry'}
+                    <p className="hidden sm:block text-[10px] md:text-[11px] font-medium text-white/90 truncate">{p.condition}</p>
+                    <p className="sm:hidden text-[9px] font-medium text-white/90 truncate">{p.label}</p>
+                    <p className="text-[8.5px] sm:text-[10px] font-mono-optical text-sky-300/90 mt-0.5 truncate">
+                      {p.prob > 5 ? `${p.prob}%` : 'Dry'}
                     </p>
                   </button>
                 );
               })}
-              </div>
             </div>
           </div>
         ) : (
@@ -322,15 +323,17 @@ export default function TopographicWave({ daily = [] }) {
                   key={p.date || p.label}
                   type="button"
                   onClick={() => setSelectedIdx(p.index)}
-                  className={`w-full min-h-[44px] px-2.5 py-2 rounded-lg flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                  className={`aether-wave-list-row w-full min-h-[42px] sm:min-h-[44px] px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-lg flex items-center justify-between gap-2 sm:gap-3 text-left transition-colors cursor-pointer ${
                     isSelected ? 'bg-sky-400/14' : 'hover:bg-white/[0.05]'
                   }`}
                 >
-                  <span className="w-11 sm:w-16 font-display text-xs sm:text-sm font-medium text-white shrink-0">
+                  <span className="aether-wave-list-day w-10 sm:w-16 font-display text-[11px] sm:text-sm font-medium text-white shrink-0">
                     {p.label}
                   </span>
-                  <span className="flex-1 min-w-0 text-xs sm:text-sm text-white/80 truncate">{p.condition}</span>
-                  <span className="w-12 text-[11px] font-mono-optical text-sky-300 shrink-0 text-right">
+                  <span className="aether-wave-list-cond flex-1 min-w-0 text-[11px] sm:text-sm text-white/80 truncate">
+                    {p.condition}
+                  </span>
+                  <span className="aether-wave-list-rain w-8 sm:w-12 text-[10px] sm:text-[11px] font-mono-optical text-sky-300 shrink-0 text-right">
                     {p.prob > 5 ? `${p.prob}%` : 'Dry'}
                   </span>
                   <div className="hidden sm:flex flex-1 max-w-[220px] items-center gap-2 font-mono-optical text-xs">
@@ -346,7 +349,7 @@ export default function TopographicWave({ daily = [] }) {
                     </div>
                     <span className="text-white font-medium w-8">{formatTemp(p.rawHigh, unit)}</span>
                   </div>
-                  <span className="sm:hidden font-mono-optical text-xs text-white/85 shrink-0">
+                  <span className="aether-wave-list-temp sm:hidden font-mono-optical text-[10.5px] text-white/85 shrink-0 tabular-nums">
                     {formatTemp(p.rawLow, unit)} / {formatTemp(p.rawHigh, unit)}
                   </span>
                 </button>
