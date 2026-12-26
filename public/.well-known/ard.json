@@ -3,7 +3,7 @@
   "entries": [
     {
       "identifier": "urn:air:aethers.app:web:aether-weather",
-      "displayName": "Aether — Living Atmospheric Weather",
+      "displayName": "Aethers — Living Atmospheric Weather",
       "description": "Real-time living weather window with physical sky scattering, interactive wet-glass and frost optics, 24-hour forecast scrubbing, 7-day outlook, and spatial Web Audio.",
       "type": "application/vnd.aether.webapp+json",
       "url": "https://aethers.app/llms.txt",

@@ -1,28 +1,28 @@
 <div align="center">
 
-<img src="./public/logo.jpg" alt="Aether Logo" width="110" style="border-radius: 22px;" />
+<img src="./public/logo.jpg" alt="Aethers Logo" width="110" style="border-radius: 22px;" />
 
-# AETHER — Living Atmospheric Weather & Spatial Soundscape
+# AETHERS — Living Atmospheric Weather & Spatial Soundscape
 
 **A real-time, zero-card atmospheric window that turns global weather telemetry into physical sky optics, interactive wet-glass & frost refraction, procedural Web Audio soundscapes, and a 2.5D character reacting live to every city and hour on Earth.**
 
-[![Live App](https://img.shields.io/badge/Live%20Demo-Aether%20Web%20App-38bdf8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://aether.migganigga718.workers.dev/)
+[![Live App](https://img.shields.io/badge/Live%20Demo-aethers.app-38bdf8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://aethers.app/)
 [![React 19](https://img.shields.io/badge/React-19-0ea5e9?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
 [![Vite 6](https://img.shields.io/badge/Vite-6-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 [![WebGL2](https://img.shields.io/badge/WebGL2-Shaders-10b981?style=for-the-badge&logo=webgl&logoColor=white)](#architecture)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable-f59e0b?style=for-the-badge&logo=pwa&logoColor=white)](#pwa-security--agentic-discovery)
 
 <h3>
-  <a href="https://aether.migganigga718.workers.dev/">Launch Live Application &rarr;</a>
+  <a href="https://aethers.app/">Launch Live Application (aethers.app) &rarr;</a>
 </h3>
 
 </div>
 
 ---
 
-## Why Aether?
+## Why Aethers?
 
-Most weather apps show static numbers inside boxed cards. **Aether** replaces the dashboard with a **5-plane living horizon**:
+Most weather apps show static numbers inside boxed cards. **Aethers** replaces the dashboard with a **5-plane living horizon**:
 
 - **Look up** to see the exact physical sky for any city on Earth — calculated from live solar altitude, Linke turbidity, aerosol optical depth, cloud cover, and lunar phase.
 - **Drag the 24-hour Celestial Horizon Arc** to scrub seamlessly into future hours and watch the **sky, sun/moon position, temperature, rain probability, humidity, wind, audio, and 2.5D character** transform in real time.
@@ -65,7 +65,7 @@ Most weather apps show static numbers inside boxed cards. **Aether** replaces th
 
 ## Architecture
 
-Aether coordinates all rendering and physics through a single `requestAnimationFrame` pipeline (`FrameScheduler`) and adaptive device profiling (`HardwareGovernor`), keeping React re-renders out of the 60 FPS loop via a transient `runtime` store:
+Aethers coordinates all rendering and physics through a single `requestAnimationFrame` pipeline (`FrameScheduler`) and adaptive device profiling (`HardwareGovernor`), keeping React re-renders out of the 60 FPS loop via a transient `runtime` store:
 
 ```text
 FrameScheduler (Single Master rAF Loop)
@@ -177,5 +177,5 @@ GitHub: [@mukeshgurusamy-dev](https://github.com/mukeshgurusamy-dev)
 ---
 
 <div align="center">
-  If you find <strong>Aether</strong> inspiring, consider giving the repository a star.
+  If you find <strong>Aethers</strong> inspiring, consider giving the repository a star.
 </div>

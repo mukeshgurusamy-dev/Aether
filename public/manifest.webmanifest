@@ -1,6 +1,6 @@
 {
-  "name": "Aether — Living Weather",
-  "short_name": "Aether",
+  "name": "Aethers — Living Weather",
+  "short_name": "Aethers",
   "description": "Real-time physical sky radiance, interactive rain & frost optics, spatial Web Audio, and a 2.5D reactive character.",
   "start_url": "/",
   "scope": "/",

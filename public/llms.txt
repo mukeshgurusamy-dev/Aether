@@ -1,11 +1,11 @@
-# Aether
+# Aethers
 
-> Aether is a real-time living atmospheric weather window featuring physical sky scattering, interactive wet-glass & frost optics, procedural spatial Web Audio soundscapes, and a 2.5D character reacting live to every city and hour on Earth.
+> Aethers is a real-time living atmospheric weather window featuring physical sky scattering, interactive wet-glass & frost optics, procedural spatial Web Audio soundscapes, and a 2.5D character reacting live to every city and hour on Earth.
 
 ## Core Capabilities
 
-- [Aether Web App](https://aethers.app/): Interactive live weather horizon with 24-hour celestial timeline scrubbing, 7-day topographic outlook, Atmosphere Lab weather presets, and up to 3 pinned cities.
-- [Agentic Resource Discovery](https://aethers.app/.well-known/ard.json): Machine-readable ARD manifest describing Aether's web application capabilities and discovery metadata.
+- [Aethers Web App](https://aethers.app/): Interactive live weather horizon with 24-hour celestial timeline scrubbing, 7-day topographic outlook, Atmosphere Lab weather presets, and up to 3 pinned cities.
+- [Agentic Resource Discovery](https://aethers.app/.well-known/ard.json): Machine-readable ARD manifest describing Aethers' web application capabilities and discovery metadata.
 
 ## Weather & Environmental Data Sources
 

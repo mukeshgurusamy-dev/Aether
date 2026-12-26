@@ -32,7 +32,7 @@ function isIosSafari() {
 }
 
 const INSTALL_STAGES = [
-  { at: 18, label: 'Preparing Aether...' },
+  { at: 18, label: 'Preparing Aethers...' },
   { at: 52, label: 'Setting up live sky & sound...' },
   { at: 84, label: 'Adding to home screen...' },
 ];
@@ -159,7 +159,7 @@ export default function InstallPromptToast() {
 
   const stageLabel =
     phase === 'installed'
-      ? 'Aether installed'
+      ? 'Aethers installed'
       : INSTALL_STAGES.find((s) => progress <= s.at)?.label || 'Finalizing install...';
 
   return (
@@ -197,14 +197,14 @@ export default function InstallPromptToast() {
                 <div className="aether-install-title flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 truncate">
                   <Sparkles className="w-3 h-3 text-sky-300 shrink-0" />
                   <span className="truncate">
-                    {iosHint ? 'Add Aether to Home Screen' : 'Install Aether'}
+                    {iosHint ? 'Add Aethers to Home Screen' : 'Install Aethers'}
                   </span>
                 </div>
                 <p className="aether-install-sub text-[9.5px] sm:text-[10px] font-mono-optical text-white/65 truncate">
                   {iosHint
                     ? 'Tap Share → Add to Home Screen'
                     : manualHint
-                      ? 'Use browser menu (⊕ or ⋮) → Install Aether'
+                      ? 'Use browser menu (⊕ or ⋮) → Install Aethers'
                       : 'Instant launch · Fullscreen sky & sound'}
                 </p>
               </>

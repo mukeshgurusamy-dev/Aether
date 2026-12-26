@@ -3,7 +3,7 @@ export default function NowcastLogo({ showWordmark = false, className = '' }) {
     <span className={`inline-flex items-center gap-2 select-none shrink-0 ${className}`}>
       <img
         src="/logo-sm.webp"
-        alt="Aether logo"
+        alt="Aethers logo"
         width="32"
         height="32"
         decoding="async"
@@ -11,7 +11,7 @@ export default function NowcastLogo({ showWordmark = false, className = '' }) {
       />
       {showWordmark && (
         <span className="hidden md:inline font-display text-xs 2xl:text-sm font-semibold tracking-[0.2em] uppercase text-white/90">
-          Aether
+          Aethers
         </span>
       )}
     </span>
