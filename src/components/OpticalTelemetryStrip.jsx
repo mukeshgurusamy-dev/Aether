@@ -59,12 +59,12 @@ export default function OpticalTelemetryStrip({ current, daily }) {
     <footer className="aether-telemetry-strip fixed bottom-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 pointer-events-auto">
       <div className="max-w-[2200px] mx-auto relative">
         {activeMetric && metricDetails[activeMetric] && (
-          <div className="mb-2 px-3 py-1.5 rounded-full bg-[#070b14]/80 border border-white/20 text-[11px] sm:text-xs text-white/90 inline-flex items-center gap-2 max-w-full animate-optical-bloom optical-text-shadow">
-            <span className="truncate">{metricDetails[activeMetric]}</span>
+          <div className="aether-metric-toast mb-2 px-3 py-1.5 rounded-2xl bg-[#070b14]/82 border border-white/20 text-[10.5px] sm:text-xs text-white/92 inline-flex items-start gap-2 max-w-full leading-snug animate-optical-bloom optical-text-shadow">
+            <span className="flex-1 break-words">{metricDetails[activeMetric]}</span>
             <button
               type="button"
               onClick={() => setActiveMetric(null)}
-              className="text-white/60 hover:text-white shrink-0 cursor-pointer"
+              className="text-white/60 hover:text-white shrink-0 cursor-pointer mt-0.5"
               aria-label="Close metric explanation"
             >
               <X className="w-3.5 h-3.5" />

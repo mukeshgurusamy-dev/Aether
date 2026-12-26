@@ -56,16 +56,16 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
     <div className="aether-horizon-arc fixed bottom-[calc(52px+env(safe-area-inset-bottom))] sm:bottom-[calc(64px+env(safe-area-inset-bottom))] inset-x-0 z-35 px-3 sm:px-8 lg:px-10 pointer-events-auto">
       <div className="max-w-[min(94vw,1280px)] 2xl:max-w-[1600px] mx-auto">
         {/* Scrubbing readout + Return to Live pill */}
-        <div className="aether-horizon-meta flex items-center justify-between gap-2 text-[10px] sm:text-[11px] 2xl:text-xs font-mono-optical text-white/85 mb-1 optical-text-shadow">
-          <span className="shrink-0">{solar?.sunrise ? `☀ ${formatSunTime(solar.sunrise)}` : '24H'}</span>
+        <div className="aether-horizon-meta flex items-center justify-between gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] 2xl:text-xs font-mono-optical text-white/85 mb-1 optical-text-shadow">
+          <span className="aether-arc-sun shrink-0">{solar?.sunrise ? `☀ ${formatSunTime(solar.sunrise)}` : '24H'}</span>
 
           {isScrubbing ? (
             <button
               type="button"
               onClick={restoreLive}
-              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#070b14]/65 border border-amber-300/65 text-amber-200 hover:bg-amber-300/20 cursor-pointer transition-colors truncate max-w-[68vw] sm:max-w-none"
+              className="aether-arc-live-btn flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#070b14]/65 border border-amber-300/65 text-amber-200 hover:bg-amber-300/20 cursor-pointer transition-colors min-w-0 max-w-[58vw] sm:max-w-none"
             >
-              <RotateCcw className="w-3 h-3 shrink-0" />
+              <RotateCcw className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
               <span className="truncate">
                 {formatHourLabel(activeHour?.time)} · {formatTemp(activeHour?.temperature_2m, unit)} · LIVE
               </span>
@@ -76,7 +76,7 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
             </span>
           )}
 
-          <span className="shrink-0">{solar?.sunset ? `${formatSunTime(solar.sunset)} ☾` : '+24H'}</span>
+          <span className="aether-arc-sun shrink-0">{solar?.sunset ? `${formatSunTime(solar.sunset)} ☾` : '+24H'}</span>
         </div>
 
         {/* Interactive SVG Celestial Curve */}
@@ -126,6 +126,7 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
                     fill="rgba(255,255,255,0.48)"
                     fontSize="9"
                     fontFamily="JetBrains Mono, monospace"
+                    className="aether-arc-tick"
                   >
                     {i === 0 ? 'NOW' : formatShortHour(h.time)}
                   </text>

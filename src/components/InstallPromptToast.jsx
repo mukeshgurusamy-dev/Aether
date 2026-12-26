@@ -41,6 +41,7 @@ export default function InstallPromptToast() {
   const zenMode = useNowcastStore((s) => s.zenMode);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [iosHint, setIosHint] = useState(false);
+  const [manualHint, setManualHint] = useState(false);
   const [visible, setVisible] = useState(false);
   // 'idle' | 'installing' | 'installed'
   const [phase, setPhase] = useState('idle');
@@ -56,7 +57,7 @@ export default function InstallPromptToast() {
       if (!evt) return;
       setDeferredPrompt(evt);
       clearTimeout(revealTimer);
-      revealTimer = setTimeout(() => setVisible(true), 3200);
+      setVisible(true);
     };
 
     if (window.__aetherInstallPrompt) {
@@ -87,6 +88,9 @@ export default function InstallPromptToast() {
 
     if (isIosSafari()) {
       setIosHint(true);
+      revealTimer = setTimeout(() => setVisible(true), 3500);
+    } else {
+      // Fallback reveal if browser delays/omits beforeinstallprompt so user still sees the transparent install pill
       revealTimer = setTimeout(() => setVisible(true), 4200);
     }
 
@@ -99,7 +103,7 @@ export default function InstallPromptToast() {
     };
   }, []);
 
-  if (zenMode || !visible || (!deferredPrompt && !iosHint && phase === 'idle')) return null;
+  if (zenMode || !visible) return null;
 
   const handleDismiss = () => {
     clearInterval(progressTimerRef.current);
@@ -125,11 +129,15 @@ export default function InstallPromptToast() {
   };
 
   const handleInstall = async () => {
-    if (!deferredPrompt) return;
+    const promptEvt = deferredPrompt || window.__aetherInstallPrompt;
+    if (!promptEvt) {
+      setManualHint(true);
+      return;
+    }
     startProgressAnimation();
     try {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
+      await promptEvt.prompt();
+      const choice = await promptEvt.userChoice;
       if (choice?.outcome === 'accepted') {
         clearInterval(progressTimerRef.current);
         setProgress(100);
@@ -145,6 +153,7 @@ export default function InstallPromptToast() {
       setPhase('idle');
       setProgress(0);
     }
+    window.__aetherInstallPrompt = null;
     setDeferredPrompt(null);
   };
 
@@ -188,13 +197,15 @@ export default function InstallPromptToast() {
                 <div className="aether-install-title flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 truncate">
                   <Sparkles className="w-3 h-3 text-sky-300 shrink-0" />
                   <span className="truncate">
-                    {deferredPrompt ? 'Install Aether' : 'Add Aether to Home Screen'}
+                    {iosHint ? 'Add Aether to Home Screen' : 'Install Aether'}
                   </span>
                 </div>
                 <p className="aether-install-sub text-[9.5px] sm:text-[10px] font-mono-optical text-white/65 truncate">
-                  {deferredPrompt
-                    ? 'Instant launch · Fullscreen sky & sound'
-                    : 'Tap Share → Add to Home Screen'}
+                  {iosHint
+                    ? 'Tap Share → Add to Home Screen'
+                    : manualHint
+                      ? 'Use browser menu (⊕ or ⋮) → Install Aether'
+                      : 'Instant launch · Fullscreen sky & sound'}
                 </p>
               </>
             ) : (
@@ -216,7 +227,7 @@ export default function InstallPromptToast() {
           </div>
 
           {/* Action / Close */}
-          {phase === 'idle' && deferredPrompt && (
+          {phase === 'idle' && !iosHint && !manualHint && (
             <button
               type="button"
               onClick={handleInstall}
@@ -227,7 +238,7 @@ export default function InstallPromptToast() {
             </button>
           )}
 
-          {phase === 'idle' && !deferredPrompt && iosHint && (
+          {phase === 'idle' && iosHint && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[9px] font-mono-optical uppercase tracking-wider text-sky-200 shrink-0">
               <Share className="w-2.5 h-2.5" />
               <span>Share</span>
