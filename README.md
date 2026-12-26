@@ -87,8 +87,8 @@ FrameScheduler (Single Master rAF Loop)
 | **Graphics & Shaders** | WebGL2 (GLSL ES 3.00), HTML5 2D Canvas (SoA pools), Oklab color synthesis |
 | **Astronomy & Optics** | `suncalc`, Kasten-Young air mass, Ineichen Linke Turbidity, Stull wet-bulb, EPA AQI |
 | **Audio** | Web Audio API (`AudioContext`, `BiquadFilterNode`, `AnalyserNode`, `AudioBufferSourceNode`) |
-| **Weather & Geo APIs** | Open-Meteo Forecast API, Open-Meteo Air Quality API, Open-Meteo Geocoding, Nominatim |
-| **Build, PWA & Edge** | Vite 6, Service Worker (`sw.js`), Cloudflare Workers / Pages (`_headers`, `llms.txt`, `ard.json`) |
+| **Weather & Geo APIs** | Open-Meteo (Forecast, Air Quality, Geocoding), BigDataCloud Client Reverse Geocode, Nominatim (fallback) |
+| **Build, PWA & Edge** | Vite 6, Service Worker (`sw.js`), Cloudflare Pages & Web Analytics (`_headers`, `llms.txt`, `ard.json`) |
 
 ---
 
@@ -127,7 +127,7 @@ Aethers/
 │   │   ├── core/                 # FrameScheduler & HardwareGovernor
 │   │   └── physics/              # Curl noise & Ornstein-Uhlenbeck wind gusts
 │   ├── services/
-│   │   ├── weatherApi.js         # Open-Meteo Forecast, AQI, Geocoding & 5m cache
+│   │   ├── weatherApi.js         # Open-Meteo Forecast/AQI/Geocoding, 3-tier GPS reverse geocode & 5m LRU cache
 │   │   └── wmoCodes.js           # 15-priority WMO + solar phase scene resolver & presets
 │   ├── store/
 │   │   └── useNowcastStore.js    # Zustand state + zero-rerender mutable runtime object
@@ -144,7 +144,8 @@ Aethers/
 
 ## PWA, Security & Agentic Discovery
 
-- **Installable PWA:** Offline app-shell caching via [`public/sw.js`](public/sw.js) and maskable icons (`icon-192.png`, `icon-512.png`), while keeping `/character/*.mp4` byte-range streaming unintercepted.
+- **Zero-Backend Edge Architecture:** 100% static Cloudflare Edge delivery + direct per-device API calls with 10s `AbortController` timeouts, 5-minute LRU caching, and a 3-tier GPS reverse-geocoding pipeline (local proximity cache → BigDataCloud → Nominatim fallback).
+- **Installable PWA:** Offline app-shell caching via [`public/sw.js`](public/sw.js), glassmorphic install prompt with live progress bar, and maskable icons (`icon-192.png`, `icon-512.png`), while keeping `/character/*.mp4` byte-range streaming unintercepted.
 - **Hardened Security Headers (`public/_headers`):** Strict `Content-Security-Policy` (no `unsafe-inline` scripts), `Strict-Transport-Security` (2-year preload), `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, and immutable 1-year caching for hashed assets/media.
 - **Agentic Browsing Ready:** Exposes [`/llms.txt`](public/llms.txt), [`/.well-known/ard.json`](public/.well-known/ard.json), and `Agentmap` in [`robots.txt`](public/robots.txt).
 
