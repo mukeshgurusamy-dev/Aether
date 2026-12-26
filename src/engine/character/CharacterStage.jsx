@@ -143,7 +143,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
         if (useNowcastStore.getState().beat === 'beat1_intro') {
           setBeat('beat2_run');
         }
-      }, 12000);
+      }, 18000);
       return () => clearTimeout(id);
     }
     if (beat === 'beat2_run') {
@@ -297,6 +297,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
           <ChromaKeyVideo
             src={activeSrc}
             preloadSrc={preloadSrc}
+            playKey={`${beat}:${introSequenceId}`}
             loop={beat !== 'beat1_intro'}
             holdLastFrame={holdLastFrame}
             unmuteAudio={beat === 'beat1_intro' && audioEnabled}

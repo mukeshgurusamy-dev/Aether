@@ -123,6 +123,7 @@ function hexToNormRgb(hex) {
 export default function ChromaKeyVideo({
   src,
   preloadSrc,
+  playKey = '',
   flipX = false,
   loop = false,
   holdLastFrame = false,
@@ -176,19 +177,27 @@ export default function ChromaKeyVideo({
 
   // Swap active video source using ping-pong dual slots for 0ms preloaded transitions.
   // Preloading lives in its own effect below so changing preloadSrc NEVER restarts the active clip!
+  const preloadSrcRef = useRef(preloadSrc);
+  preloadSrcRef.current = preloadSrc;
+  const lastRetryAtRef = useRef(0);
+
   useEffect(() => {
     const curActive = getActiveVideo();
     const curIdle = getIdleVideo();
     if (!curActive || !src) return;
 
     let v = curActive;
-    const idleMatches = curIdle && curIdle.getAttribute('data-src') === src && curIdle.readyState >= 2;
-    if (idleMatches) {
+    // Reuse idle slot whenever it already started loading this src (even if readyState < 2)
+    // so we NEVER throw away an in-progress cold-start download!
+    const idleHasSrc = Boolean(curIdle && curIdle.getAttribute('data-src') === src);
+    const activeHasSrc = curActive.getAttribute('data-src') === src;
+    if (idleHasSrc) {
       curActive.pause();
       activeSlotRef.current = 1 - activeSlotRef.current;
       v = curIdle;
     }
 
+    const isFreshLoad = !idleHasSrc && !activeHasSrc;
     const meta = CLIP_META[src] || {};
     // On mobile, avoid blocked unmuted autoplay stalls by starting muted unless user already unlocked audio
     const mobile = isMobileDevice();
@@ -196,24 +205,39 @@ export default function ChromaKeyVideo({
     if (mobile && tryUnmuteOnStart && !unmuteAudio) {
       onAutoplayFallback?.();
     }
-    if (!idleMatches) {
+
+    if (isFreshLoad) {
       v.pause();
       v.src = src;
       v.setAttribute('data-src', src);
       v.preload = 'auto';
+      // Explicit load() synchronously resets readyState to 0 so we never mistake the previous clip's
+      // readyState=4 for the new clip being ready (which previously skipped loadeddata/canplay!).
+      v.load();
     }
     v.muted = !tryUnmute;
     v.volume = 0.65;
     v.playsInline = true;
     v.loop = Boolean(loop && !meta.loopEnd);
     v.playbackRate = propsRef.current.playbackRate || 1.0;
-    v.currentTime = 0;
+    if (!isFreshLoad) {
+      try {
+        v.currentTime = 0;
+      } catch {
+        // ignore seek error before metadata loads
+      }
+    }
 
+    let playStarted = false;
     const startPlay = () => {
       if (v.getAttribute('data-src') !== src) return;
+      if (playStarted && !v.paused) return;
+      playStarted = true;
+      lastRetryAtRef.current = performance.now();
       const p = v.play();
       if (p && typeof p.catch === 'function') {
         p.catch((err) => {
+          playStarted = false;
           if (err?.name === 'AbortError') return;
           if (!v.muted) {
             v.muted = true;
@@ -224,11 +248,16 @@ export default function ChromaKeyVideo({
       }
     };
 
-    if (v.readyState >= 2) {
+    // Always attach loadeddata/canplay for fresh or still-buffering loads so playback is guaranteed
+    if (!isFreshLoad && v.readyState >= 2) {
       startPlay();
     } else {
       v.addEventListener('loadeddata', startPlay, { once: true });
       v.addEventListener('canplay', startPlay, { once: true });
+      // Also kick off play immediately if the browser allows buffered-on-play start
+      if (idleHasSrc && v.readyState >= 1) {
+        startPlay();
+      }
     }
 
     const handleEnded = () => {
@@ -247,27 +276,50 @@ export default function ChromaKeyVideo({
       v.removeEventListener('canplay', startPlay);
       v.removeEventListener('ended', handleEnded);
     };
-  }, [src, loop]);
+  }, [src, loop, playKey]);
 
-  // Preload the next clip into the idle ping-pong slot without ever interrupting the active clip
+  // Preload the next clip into the idle ping-pong slot without ever interrupting or starving the active clip
   useEffect(() => {
+    const activeVid = getActiveVideo();
     const pv = getIdleVideo();
     if (!pv) return;
-    if (preloadSrc && preloadSrc !== src) {
-      if (pv.getAttribute('data-src') !== preloadSrc) {
-        pv.pause();
-        pv.src = preloadSrc;
-        pv.setAttribute('data-src', preloadSrc);
-        pv.preload = 'auto';
-        pv.load();
+
+    const beginPreload = () => {
+      const target = preloadSrcRef.current;
+      const idle = getIdleVideo();
+      if (!idle) return;
+      if (target && target !== propsRef.current.src) {
+        if (idle.getAttribute('data-src') !== target) {
+          idle.pause();
+          idle.src = target;
+          idle.setAttribute('data-src', target);
+          idle.preload = 'auto';
+          idle.load();
+        }
+      } else if (idle.getAttribute('data-src')) {
+        idle.pause();
+        idle.removeAttribute('src');
+        idle.removeAttribute('data-src');
+        idle.load();
       }
-    } else if (pv.getAttribute('data-src')) {
-      pv.pause();
-      pv.removeAttribute('src');
-      pv.removeAttribute('data-src');
-      pv.load();
+    };
+
+    // Give the active clip 100% bandwidth until it has buffered its first frame (readyState >= 2)
+    if (!preloadSrc || preloadSrc === src || !activeVid || activeVid.readyState >= 2) {
+      beginPreload();
+      return undefined;
     }
-  }, [preloadSrc, src]);
+
+    const onReady = () => beginPreload();
+    activeVid.addEventListener('canplay', onReady, { once: true });
+    activeVid.addEventListener('playing', onReady, { once: true });
+    const fallbackId = setTimeout(beginPreload, 4000);
+    return () => {
+      clearTimeout(fallbackId);
+      activeVid.removeEventListener('canplay', onReady);
+      activeVid.removeEventListener('playing', onReady);
+    };
+  }, [preloadSrc, src, playKey]);
 
   // Live sync video audio mute state (for Beat 1 window-break video audio!)
   useEffect(() => {
@@ -473,13 +525,28 @@ export default function ChromaKeyVideo({
       const video = activeSlotRef.current === 0 ? videoA : videoB;
       if (!document.hidden && !contextLost && (video.readyState >= 2 || hasTextureUploaded)) {
         const curSrc = propsRef.current.src;
-        if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0 && video.getAttribute('data-src') === curSrc) {
+          // Self-healing watchdog: if a newly loaded clip ever sits paused on cold start, resume immediately
+          if (video.paused && !video.ended && performance.now() - lastRetryAtRef.current > 350) {
+            lastRetryAtRef.current = performance.now();
+            const p = video.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {
+                if (!video.muted) {
+                  video.muted = true;
+                  video.play().catch(() => {});
+                }
+              });
+            }
+          }
           const meta = CLIP_META[curSrc] || {};
           // Exact Clip 8 stride-boundary seamless loop (0.000s - 3.542s)
           if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
             video.currentTime = 0.0;
           }
-          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0, video.getAttribute('data-src') || curSrc);
+          if (!video.paused) {
+            propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0, curSrc);
+          }
 
           const vw = video.videoWidth;
           const vh = video.videoHeight;
