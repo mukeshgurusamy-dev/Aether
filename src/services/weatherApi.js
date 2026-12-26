@@ -260,8 +260,15 @@ export async function fetchCityWeather(city, { signal, forceRefresh = false } = 
   let startIdx = hourlyTimes.findIndex((t) => t.slice(0, 13) === curTimePrefix);
   if (startIdx < 0) startIdx = 0;
 
+  const aqiTimes = aqi?.hourly?.time || [];
+  const aqiIdxByHour = new Map();
+  for (let k = 0; k < aqiTimes.length; k++) {
+    aqiIdxByHour.set(aqiTimes[k].slice(0, 13), k);
+  }
+
   const next24Hours = [];
   for (let i = startIdx; i < Math.min(startIdx + 24, hourlyTimes.length); i++) {
+    const aqiIdx = aqiIdxByHour.get(hourlyTimes[i].slice(0, 13));
     next24Hours.push({
       index: i - startIdx,
       time: hourlyTimes[i],
@@ -280,10 +287,12 @@ export async function fetchCityWeather(city, { signal, forceRefresh = false } = 
       wind_gusts_10m: forecast.hourly.wind_gusts_10m?.[i] ?? forecast.current.wind_gusts_10m,
       uv_index: forecast.hourly.uv_index?.[i] ?? 0,
       is_day: forecast.hourly.is_day?.[i] ?? forecast.current.is_day,
-      us_aqi: aqi?.hourly?.us_aqi?.[i] ?? aqi?.current?.us_aqi ?? null,
-      pm2_5: aqi?.hourly?.pm2_5?.[i] ?? aqi?.current?.pm2_5 ?? null,
+      us_aqi: (aqiIdx !== undefined ? aqi?.hourly?.us_aqi?.[aqiIdx] : null) ?? aqi?.current?.us_aqi ?? null,
+      pm2_5: (aqiIdx !== undefined ? aqi?.hourly?.pm2_5?.[aqiIdx] : null) ?? aqi?.current?.pm2_5 ?? null,
       aerosol_optical_depth:
-        aqi?.hourly?.aerosol_optical_depth?.[i] ?? aqi?.current?.aerosol_optical_depth ?? null,
+        (aqiIdx !== undefined ? aqi?.hourly?.aerosol_optical_depth?.[aqiIdx] : null) ??
+        aqi?.current?.aerosol_optical_depth ??
+        null,
     });
   }
 

@@ -3,7 +3,7 @@ export default function NowcastLogo({ showWordmark = false, className = '' }) {
     <span className={`inline-flex items-center gap-2 select-none shrink-0 ${className}`}>
       <img
         src="/logo-sm.webp"
-        alt="Aethers logo"
+        alt={showWordmark ? '' : 'Aethers logo'}
         width="32"
         height="32"
         decoding="async"

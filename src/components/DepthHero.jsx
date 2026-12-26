@@ -21,7 +21,6 @@ export default function DepthHero({
   todayDateIso,
 }) {
   const unit = useNowcastStore((s) => s.unit);
-  const beat = useNowcastStore((s) => s.beat);
   const zenMode = useNowcastStore((s) => s.zenMode);
   const labOpen = useNowcastStore((s) => s.labOpen);
 
@@ -61,7 +60,7 @@ export default function DepthHero({
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [activeCity?.timezone, isPreviewMode, previewTimeIso, todayDateIso, beat]);
+  }, [activeCity?.timezone, isPreviewMode, previewTimeIso, todayDateIso]);
 
   const solarPhase = getSolarPhase(solar?.altitudeDeg ?? 35, solar?.isMorning ?? true);
   const relDelta = getRelativeTimeDelta(new Date(), activeCity?.timezone);
@@ -70,8 +69,8 @@ export default function DepthHero({
     <section
       className={`aether-hero fixed inset-x-0 z-25 px-3 sm:px-8 lg:px-12 pointer-events-none select-none transition-all duration-300 ${
         labOpen
-          ? 'is-lab-open top-[calc(98px+env(safe-area-inset-top))] sm:top-[calc(112px+env(safe-area-inset-top))]'
-          : 'top-[calc(54px+env(safe-area-inset-top))] sm:top-[calc(68px+env(safe-area-inset-top))]'
+          ? 'is-lab-open top-[calc(120px+env(safe-area-inset-top))] sm:top-[calc(134px+env(safe-area-inset-top))] lg:top-[calc(112px+env(safe-area-inset-top))]'
+          : 'top-[calc(76px+env(safe-area-inset-top))] sm:top-[calc(90px+env(safe-area-inset-top))] lg:top-[calc(68px+env(safe-area-inset-top))]'
       }`}
       aria-label="Current weather and local city time"
     >

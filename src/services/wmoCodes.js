@@ -105,7 +105,7 @@ export function resolveWeatherProfile({
     (weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82);
   const isFog = weatherCode === 45 || weatherCode === 48;
   const isNight = !isDay || solarAltitudeDeg < -3;
-  const isGoldenHour = isDay && solarAltitudeDeg >= -2 && solarAltitudeDeg <= 10;
+  const isGoldenHour = isDay && solarAltitudeDeg >= -3 && solarAltitudeDeg <= 10;
   const isDawn = isGoldenHour && isMorning;
   const isOvercast = weatherCode === 2 || weatherCode === 3;
   const isDustHaze = usAqi >= 150 && !isRain && !isStorm && !isSnow;
@@ -118,12 +118,12 @@ export function resolveWeatherProfile({
   let category = 'clear';
   let clip = CHARACTER_CLIPS.sunny;
 
-  if (isHail) {
-    category = 'hail';
-    clip = CHARACTER_CLIPS.hail;
-  } else if (isStorm) {
+  if (isStorm) {
     category = 'storm';
     clip = CHARACTER_CLIPS.storm;
+  } else if (isHail) {
+    category = 'hail';
+    clip = CHARACTER_CLIPS.hail;
   } else if (isSnow) {
     category = 'snow';
     clip = CHARACTER_CLIPS.snow;

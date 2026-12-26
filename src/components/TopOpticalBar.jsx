@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Compass, FlaskConical, Navigation, Search, Sparkles } from 'lucide-react';
+import { FlaskConical, Navigation, Search, Sparkles } from 'lucide-react';
 import NowcastLogo from './NowcastLogo.jsx';
-import { useNowcastStore, runtime } from '../store/useNowcastStore.js';
+import { useNowcastStore } from '../store/useNowcastStore.js';
 import { formatCoord, formatMiniClock } from '../utils/time.js';
 import { soundscape } from '../engine/audio/SoundscapeEngine.js';
 
@@ -53,7 +53,8 @@ export default function TopOpticalBar({ onSelectCity }) {
     const updateMiniClocks = () => {
       const d = new Date();
       for (const c of useNowcastStore.getState().pinnedCities) {
-        const el = miniClockRefs.current[c.id];
+        const key = c.id || c.name;
+        const el = miniClockRefs.current[key];
         if (el) el.textContent = formatMiniClock(d, c.timezone);
       }
     };
@@ -64,7 +65,7 @@ export default function TopOpticalBar({ onSelectCity }) {
       clearInterval(eqInterval);
       clearInterval(clockInterval);
     };
-  }, [pinnedCities]);
+  }, []);
 
   if (zenMode) return null;
 
@@ -92,7 +93,7 @@ export default function TopOpticalBar({ onSelectCity }) {
             title="Search any city (press /)"
           >
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-300/90 group-hover:scale-110 transition-transform shrink-0" />
-            <span className="aether-city-name font-display text-xs sm:text-base 2xl:text-lg font-semibold tracking-wide uppercase truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[260px] lg:max-w-none">
+            <span className="aether-city-name font-display text-xs sm:text-base 2xl:text-lg font-semibold tracking-wide uppercase truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[240px] lg:max-w-[220px] xl:max-w-none">
               {activeCity.name}
               {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
             </span>
@@ -115,14 +116,19 @@ export default function TopOpticalBar({ onSelectCity }) {
         </div>
 
         {/* Center: Quick-Switch Pinned Cities (Desktop) */}
-        <nav className="hidden lg:flex items-center gap-5 text-xs tracking-wide" aria-label="Pinned cities">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs tracking-wide shrink-0" aria-label="Pinned cities">
           {pinnedCities.map((c) => {
-            const isActive = c.name === activeCity.name && Math.abs(c.latitude - activeCity.latitude) < 0.1;
+            const key = c.id || c.name;
+            const isActive =
+              c.name === activeCity.name &&
+              Math.abs(c.latitude - activeCity.latitude) < 0.1 &&
+              Math.abs(c.longitude - activeCity.longitude) < 0.1;
             return (
               <button
-                key={c.id || c.name}
+                key={key}
                 type="button"
                 onClick={() => onSelectCity(c)}
+                aria-current={isActive ? 'location' : undefined}
                 className={`flex items-center gap-1.5 transition-colors cursor-pointer ${
                   isActive ? 'text-white font-medium' : 'text-white/55 hover:text-white/90'
                 }`}
@@ -131,7 +137,7 @@ export default function TopOpticalBar({ onSelectCity }) {
                 <span>{c.name}</span>
                 <span
                   ref={(el) => {
-                    miniClockRefs.current[c.id] = el;
+                    miniClockRefs.current[key] = el;
                   }}
                   className="font-mono-optical text-[11px] opacity-75"
                 >
@@ -147,6 +153,7 @@ export default function TopOpticalBar({ onSelectCity }) {
           <button
             type="button"
             onClick={handleEqualizerClick}
+            aria-expanded={mixerOpen}
             className={`flex items-end gap-[2.5px] h-4 px-1.5 py-0.5 cursor-pointer transition-opacity ${
               audioEnabled ? 'opacity-100 text-sky-300' : 'opacity-65 hover:opacity-100 text-white'
             }`}
@@ -168,6 +175,7 @@ export default function TopOpticalBar({ onSelectCity }) {
           <button
             type="button"
             onClick={toggleUnit}
+            aria-label={`Switch temperature unit, currently ${unit}`}
             className="font-mono-optical text-xs tracking-wider text-white/80 hover:text-white cursor-pointer px-1"
             title="Switch °C / °F"
           >
@@ -177,6 +185,7 @@ export default function TopOpticalBar({ onSelectCity }) {
           <button
             type="button"
             onClick={toggleZenMode}
+            aria-pressed={zenMode}
             className="hidden sm:flex items-center gap-1 text-white/75 hover:text-white cursor-pointer"
             title="Zen Cinema Mode (press Z)"
           >
@@ -187,6 +196,8 @@ export default function TopOpticalBar({ onSelectCity }) {
           <button
             type="button"
             onClick={() => setLabOpen(!labOpen)}
+            aria-expanded={labOpen}
+            aria-label="Toggle Atmosphere Lab"
             className={`flex items-center gap-1 cursor-pointer transition-colors ${
               labOpen ? 'text-sky-300' : 'text-white/75 hover:text-white'
             }`}
@@ -197,6 +208,39 @@ export default function TopOpticalBar({ onSelectCity }) {
           </button>
         </div>
       </div>
+
+      {/* Mobile & Tablet Top Pinned Locations Row (always visible at top!) */}
+      {pinnedCities.length > 0 && (
+        <nav
+          className="aether-pinned-mobile lg:hidden max-w-[2200px] mx-auto flex items-center gap-3 overflow-x-auto no-scrollbar pt-1.5 text-[10px] sm:text-xs optical-text-shadow"
+          aria-label="Pinned cities mobile"
+        >
+          {pinnedCities.map((c) => {
+            const key = c.id || c.name;
+            const isActive =
+              c.name === activeCity.name &&
+              Math.abs(c.latitude - activeCity.latitude) < 0.1 &&
+              Math.abs(c.longitude - activeCity.longitude) < 0.1;
+            return (
+              <button
+                key={`mob-${key}`}
+                type="button"
+                onClick={() => onSelectCity(c)}
+                aria-current={isActive ? 'location' : undefined}
+                className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  isActive ? 'text-white font-medium' : 'text-white/60 hover:text-white/90'
+                }`}
+              >
+                <span className={`w-1 h-1 rounded-full ${isActive ? 'bg-sky-300' : 'bg-white/25'}`} />
+                <span>{c.name}</span>
+                <span className="font-mono-optical text-[9px] sm:text-[10px] opacity-75">
+                  {formatMiniClock(new Date(), c.timezone)}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </header>
   );
 }

@@ -239,6 +239,7 @@ class SoundscapeEngine {
       if (this.ctx.state === 'suspended') {
         await this.ctx.resume().catch(() => {});
       }
+      if (!this.isEnabled) return;
       const now = this.ctx.currentTime;
       cancelAndHold(this.masterGain.gain, now);
       this.masterGain.gain.linearRampToValueAtTime(Math.max(0.001, this.levels.master * 0.85), now + 0.2);
@@ -315,12 +316,14 @@ class SoundscapeEngine {
       cancelAndHold(this.rainGain.gain, now);
       this.rainGain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
       const src = this.rainSource;
+      const flt = this.rainFilter;
       const g = this.rainGain;
       this.rainConnected = false;
       setTimeout(() => {
         try {
           src?.stop();
           src?.disconnect();
+          flt?.disconnect();
           g?.disconnect();
         } catch {
           // ignore
@@ -363,12 +366,16 @@ class SoundscapeEngine {
       cancelAndHold(this.windGain.gain, now);
       this.windGain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
       const src = this.windSource;
+      const fA = this.windFilterA;
+      const fB = this.windFilterB;
       const g = this.windGain;
       this.windConnected = false;
       setTimeout(() => {
         try {
           src?.stop();
           src?.disconnect();
+          fA?.disconnect();
+          fB?.disconnect();
           g?.disconnect();
         } catch {
           // ignore

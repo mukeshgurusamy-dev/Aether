@@ -91,20 +91,23 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       CHARACTER_CLIPS.aurora,
     ];
     let cancelled = false;
+    const timers = [];
     const warm = () => {
       if (cancelled) return;
       coreClips.forEach((url, i) => {
-        setTimeout(() => {
+        const t = setTimeout(() => {
           if (!cancelled) {
             fetch(url, { priority: 'low' }).catch(() => {});
           }
         }, i * 280);
+        timers.push(t);
       });
     };
     const id = setTimeout(warm, 1800);
     return () => {
       cancelled = true;
       clearTimeout(id);
+      timers.forEach(clearTimeout);
     };
   }, []);
 
@@ -122,8 +125,9 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     if (beat === 'beat1_intro' && !isScrubbing && activePresetId === 'live') {
       return;
     }
-    runStartRef.current = performance.now();
+    // Keep horizontal walk progress continuous when scrubbing across hourly boundaries
     if (beat !== 'beat2_run') {
+      runStartRef.current = performance.now();
       setBeat('beat2_run');
     }
   }, [sceneKey, introSequenceId, beat, isScrubbing, activePresetId, setBeat]);

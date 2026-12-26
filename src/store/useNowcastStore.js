@@ -205,25 +205,33 @@ export const useNowcastStore = create((set, get) => ({
 
   togglePinCity: (city) =>
     set((s) => {
+      if (!isValidCity(city)) return s;
       const exists = s.pinnedCities.some(
         (c) =>
           c.id === city.id ||
-          (c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
+          (c.name === city.name &&
+            Math.abs(c.latitude - city.latitude) < 0.2 &&
+            Math.abs(c.longitude - city.longitude) < 0.2)
       );
-      const next = exists
-        ? s.pinnedCities.filter(
-            (c) =>
-              c.id !== city.id &&
-              !(c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
-          )
-        : [city, ...s.pinnedCities].slice(0, 3);
-      try {
-        localStorage.setItem(PINNED_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return { pinnedCities: next.length ? next : [city] };
-    }),
+    const next = exists
+      ? s.pinnedCities.filter(
+          (c) =>
+            c.id !== city.id &&
+            !(
+              c.name === city.name &&
+              Math.abs(c.latitude - city.latitude) < 0.2 &&
+              Math.abs(c.longitude - city.longitude) < 0.2
+            )
+        )
+      : [city, ...s.pinnedCities].slice(0, 3);
+    const finalPinned = next.length ? next : [city];
+    try {
+      localStorage.setItem(PINNED_KEY, JSON.stringify(finalPinned));
+    } catch {
+      // ignore
+    }
+    return { pinnedCities: finalPinned };
+  }),
 
   addRecentCity: (city) =>
     set((s) => {
@@ -231,7 +239,11 @@ export const useNowcastStore = create((set, get) => ({
       const filtered = s.recentCities.filter(
         (c) =>
           c.id !== city.id &&
-          !(c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
+          !(
+            c.name === city.name &&
+            Math.abs(c.latitude - city.latitude) < 0.2 &&
+            Math.abs(c.longitude - city.longitude) < 0.2
+          )
       );
       const next = [city, ...filtered].slice(0, 5);
       try {
@@ -264,7 +276,18 @@ export const useNowcastStore = create((set, get) => ({
       labOpen: false,
       spotlightOpen: false,
     })),
-  setZenMode: (zenMode) => set({ zenMode }),
+  setZenMode: (zenMode) =>
+    set(
+      zenMode
+        ? {
+            zenMode: true,
+            waveOpen: false,
+            mixerOpen: false,
+            labOpen: false,
+            spotlightOpen: false,
+          }
+        : { zenMode: false }
+    ),
 
   setQualityTier: (qualityTier, isLowPower = false) => set({ qualityTier, isLowPower }),
 

@@ -78,6 +78,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
             <button
               type="button"
               onClick={() => toggleMetric('feels')}
+              aria-expanded={activeMetric === 'feels'}
               className={`flex items-center gap-1.5 cursor-pointer transition-colors ${activeMetric === 'feels' ? 'text-sky-300' : ''}`}
               title="Tap to explain Feels Like & High/Low"
             >
@@ -206,7 +207,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
               <>
                 <span className="h-3 w-[1px] bg-white/20 shrink-0" />
                 <span className="text-amber-300" title="Wet-Bulb Heat Stress Temperature">
-                  HEAT STRESS {Math.round(wetBulb)}°C
+                  HEAT STRESS {formatTemp(wetBulb, unit, true)}
                 </span>
               </>
             )}
@@ -216,6 +217,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
           <button
             type="button"
             onClick={() => setWaveOpen(!waveOpen)}
+            aria-expanded={waveOpen}
             className={`aether-telemetry-7d flex items-center gap-1 font-mono-optical text-[11px] sm:text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
               waveOpen ? 'text-sky-300' : 'text-white/80 hover:text-white'
             }`}

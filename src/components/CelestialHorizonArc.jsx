@@ -82,10 +82,31 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
         {/* Interactive SVG Celestial Curve */}
         <div
           ref={trackRef}
-          className="relative h-9 flex items-end cursor-ew-resize touch-none"
+          role="slider"
+          tabIndex={0}
+          aria-label="24-hour forecast timeline"
+          aria-valuemin={0}
+          aria-valuemax={maxIdx}
+          aria-valuenow={activeIdx}
+          aria-valuetext={`${formatHourLabel(activeHour?.time) || 'Now'}, ${formatTemp(activeHour?.temperature_2m, unit)}`}
+          className="relative h-9 flex items-end cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-300/60 rounded"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              const next = Math.min(maxIdx, activeIdx + 1);
+              setScrubHour(next === 0 ? null : next);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              const next = Math.max(0, activeIdx - 1);
+              setScrubHour(next === 0 ? null : next);
+            } else if (e.key === 'Home') {
+              e.preventDefault();
+              setScrubHour(null);
+            }
+          }}
           onPointerDown={(e) => {
             draggingRef.current = true;
-            e.currentTarget.setPointerCapture(e.pointerId);
+            e.currentTarget.setPointerCapture?.(e.pointerId);
             updateFromClientX(e.clientX);
           }}
           onPointerMove={(e) => {
@@ -94,10 +115,13 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
           onPointerUp={(e) => {
             draggingRef.current = false;
             try {
-              e.currentTarget.releasePointerCapture(e.pointerId);
+              e.currentTarget.releasePointerCapture?.(e.pointerId);
             } catch {
               // ignore
             }
+          }}
+          onPointerCancel={() => {
+            draggingRef.current = false;
           }}
         >
           <svg
@@ -139,7 +163,7 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
           <div
             className="absolute pointer-events-none transition-transform duration-75"
             style={{
-              left: `${progress * 100}%`,
+              left: `clamp(8px, ${progress * 100}%, calc(100% - 8px))`,
               bottom: `${4 + arcY}px`,
               transform: 'translate(-50%, 50%)',
             }}

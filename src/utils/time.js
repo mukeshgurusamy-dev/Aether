@@ -67,12 +67,14 @@ export function formatCityClock(date, timezone) {
 
 export function formatMiniClock(date, timezone) {
   try {
-    return new Intl.DateTimeFormat('en-US', {
+    const out = new Intl.DateTimeFormat('en-US', {
       timeZone: timezone || 'UTC',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
+      hourCycle: 'h23',
     }).format(date);
+    return out.startsWith('24:') ? `00:${out.slice(3)}` : out;
   } catch {
     return '--:--';
   }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { area, curveMonotoneX, line } from 'd3-shape';
 import { List, TrendingUp, X } from 'lucide-react';
 import { formatShortDay } from '../utils/time.js';
@@ -21,6 +21,16 @@ export default function TopographicWave({ daily = [] }) {
 
   const [viewMode, setViewMode] = useState('wave'); // 'wave' | 'list'
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const gradUid = useId().replace(/:/g, '');
+
+  useEffect(() => {
+    if (!waveOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setWaveOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [waveOpen, setWaveOpen]);
 
   const chart = useMemo(() => {
     if (!daily || daily.length === 0) return null;
@@ -84,7 +94,7 @@ export default function TopographicWave({ daily = [] }) {
 
   return (
     <div
-      className="aether-wave-sheet fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-6 lg:px-10 py-3 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[76dvh] overflow-y-auto overflow-x-hidden animate-optical-bloom"
+      className="aether-wave-sheet fixed inset-x-0 bottom-[calc(48px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-6 lg:px-10 py-3 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[76dvh] overflow-y-auto overflow-x-hidden animate-optical-bloom"
       role="dialog"
       aria-label="7-day weather outlook"
     >
@@ -185,19 +195,19 @@ export default function TopographicWave({ daily = [] }) {
           <div className="w-full min-w-0">
             <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="aether-wave-svg w-full h-32 sm:h-40 md:h-44 2xl:h-52 overflow-visible select-none">
               <defs>
-                <linearGradient id="tempOklchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id={`tempOklchGrad-${gradUid}`} x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor={chart.strokeStart} />
                   <stop offset="100%" stopColor={chart.strokeEnd} />
                 </linearGradient>
-                <linearGradient id="bandFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <linearGradient id={`bandFillGrad-${gradUid}`} x1="0%" y1="0%" x2="0%" y2="100%">
                   <stop offset="0%" stopColor="rgba(125, 211, 252, 0.22)" />
                   <stop offset="100%" stopColor="rgba(125, 211, 252, 0.02)" />
                 </linearGradient>
               </defs>
 
-              <path d={chart.bandArea} fill="url(#bandFillGrad)" />
-              <path d={chart.highLine} fill="none" stroke="url(#tempOklchGrad)" strokeWidth="7" strokeOpacity="0.18" />
-              <path d={chart.highLine} fill="none" stroke="url(#tempOklchGrad)" strokeWidth="2.4" />
+              <path d={chart.bandArea} fill={`url(#bandFillGrad-${gradUid})`} />
+              <path d={chart.highLine} fill="none" stroke={`url(#tempOklchGrad-${gradUid})`} strokeWidth="7" strokeOpacity="0.18" />
+              <path d={chart.highLine} fill="none" stroke={`url(#tempOklchGrad-${gradUid})`} strokeWidth="2.4" />
               <path
                 d={chart.lowLine}
                 fill="none"

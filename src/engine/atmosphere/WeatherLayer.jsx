@@ -516,6 +516,9 @@ export default function WeatherLayer({ current, profile, activeCity }) {
         }
       } else {
         runtime.lightningFlash = 0;
+        boltFlash = 0;
+        boltTimer = 2.4;
+        boltSegments = [];
       }
 
       // 12. Gladstone-Dale Horizon Heat Mirage Shimmer (>= 36°C or Heatwave)

@@ -31,11 +31,13 @@ export function formatPressure(hpa) {
 }
 
 export function degToCompass(deg) {
+  if (!Number.isFinite(deg)) return 'N';
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
   return dirs[idx];
 }
 
 export function tempValue(celsius, unit = 'C') {
+  if (!Number.isFinite(celsius)) return 0;
   return unit === 'F' ? celsius * 1.8 + 32 : celsius;
 }

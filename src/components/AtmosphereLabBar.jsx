@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { ATMOSPHERE_PRESETS } from '../services/wmoCodes.js';
 import { useNowcastStore } from '../store/useNowcastStore.js';
@@ -10,15 +11,25 @@ import { useNowcastStore } from '../store/useNowcastStore.js';
 
 export default function AtmosphereLabBar() {
   const labOpen = useNowcastStore((s) => s.labOpen);
+  const zenMode = useNowcastStore((s) => s.zenMode);
   const setLabOpen = useNowcastStore((s) => s.setLabOpen);
   const activePresetId = useNowcastStore((s) => s.activePresetId);
   const applyPreset = useNowcastStore((s) => s.applyPreset);
 
-  if (!labOpen) return null;
+  useEffect(() => {
+    if (!labOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLabOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [labOpen, setLabOpen]);
+
+  if (!labOpen || zenMode) return null;
 
   return (
     <div
-      className="aether-lab-bar fixed top-[calc(54px+env(safe-area-inset-top))] sm:top-[calc(60px+env(safe-area-inset-top))] inset-x-0 z-45 px-2.5 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
+      className="aether-lab-bar fixed top-[calc(76px+env(safe-area-inset-top))] sm:top-[calc(84px+env(safe-area-inset-top))] lg:top-[calc(60px+env(safe-area-inset-top))] inset-x-0 z-45 px-2.5 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
       role="dialog"
       aria-label="Atmosphere Lab weather simulator"
     >
@@ -32,6 +43,7 @@ export default function AtmosphereLabBar() {
             <button
               key={p.id}
               type="button"
+              aria-pressed={active}
               onClick={() => applyPreset(p.id)}
               className={`aether-lab-pill px-2.5 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active

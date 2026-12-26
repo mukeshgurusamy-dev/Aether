@@ -70,7 +70,9 @@ export default function SpotlightSearch({ onSelectCity }) {
           setResults([]);
         }
       } finally {
-        setSearching(false);
+        if (!ac.signal.aborted) {
+          setSearching(false);
+        }
       }
     }, 220);
 
@@ -85,11 +87,16 @@ export default function SpotlightSearch({ onSelectCity }) {
     setGpsBusy(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const city = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
-        setGpsBusy(false);
-        addRecentCity(city);
-        setOpen(false);
-        onSelectCity(city);
+        try {
+          const city = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+          addRecentCity(city);
+          setOpen(false);
+          onSelectCity(city);
+        } catch {
+          // ignore lookup errors
+        } finally {
+          setGpsBusy(false);
+        }
       },
       () => {
         setGpsBusy(false);
@@ -103,6 +110,9 @@ export default function SpotlightSearch({ onSelectCity }) {
   return (
     <div
       className="aether-spotlight fixed inset-0 z-50 flex items-start justify-center pt-[max(3.5rem,10dvh)] px-3 sm:px-4 bg-[#070b14]/92"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search cities"
       onClick={() => setOpen(false)}
     >
       <div
@@ -110,20 +120,21 @@ export default function SpotlightSearch({ onSelectCity }) {
         onClick={(e) => e.stopPropagation()}
       >
         <Command shouldFilter={false} className="w-full text-white">
-          <div className="flex items-center gap-3 border-b border-white/30 pb-3">
+          <div className="flex items-center gap-2 sm:gap-3 border-b border-white/30 pb-3">
             <Search className="w-5 h-5 text-sky-300 shrink-0" />
             <Command.Input
               ref={inputRef}
               value={query}
               onValueChange={(v) => setQuery(v.startsWith('/') ? v.slice(1) : v)}
               placeholder="Search any city or neighborhood on Earth..."
-              className="aether-spotlight-input w-full bg-transparent text-lg sm:text-xl font-display text-white placeholder:text-white/45 outline-none"
+              className="aether-spotlight-input flex-1 min-w-0 bg-transparent text-lg sm:text-xl font-display text-white placeholder:text-white/45 outline-none"
             />
             <button
               type="button"
               onClick={handleUseGps}
               disabled={gpsBusy}
-              className="flex items-center gap-1.5 text-xs font-mono-optical text-sky-300 hover:text-white border border-sky-300/35 rounded-full px-3 py-1 shrink-0 cursor-pointer transition-colors"
+              aria-label="Use current GPS location"
+              className="flex items-center gap-1.5 text-xs font-mono-optical text-sky-300 hover:text-white border border-sky-300/35 rounded-full px-2.5 sm:px-3 py-1 shrink-0 cursor-pointer transition-colors"
             >
               <Navigation className="w-3.5 h-3.5" />
               <span>{gpsBusy ? 'LOCATING' : 'GPS'}</span>
@@ -183,7 +194,7 @@ export default function SpotlightSearch({ onSelectCity }) {
                     return (
                       <Command.Item
                         key={`${isRecent ? 'recent-' : ''}${city.id}`}
-                        value={`${city.name} ${city.country}`}
+                        value={`${city.name} ${city.admin1 || ''} ${city.country} ${city.id}`}
                         onSelect={() => {
                           addRecentCity(city);
                           setOpen(false);
@@ -219,6 +230,8 @@ export default function SpotlightSearch({ onSelectCity }) {
                               e.stopPropagation();
                               togglePinCity(city);
                             }}
+                            aria-label={isPinned ? `Unpin ${city.name}` : `Pin ${city.name}`}
+                            aria-pressed={isPinned}
                             className={`p-1.5 rounded-full transition-colors cursor-pointer ${
                               isPinned ? 'text-sky-300' : 'text-white/35 hover:text-white/80'
                             }`}

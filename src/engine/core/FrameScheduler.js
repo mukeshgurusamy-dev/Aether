@@ -75,7 +75,11 @@ class FrameScheduler {
     for (const phase of PHASE_ORDER) {
       const bucket = this.phases[phase];
       for (const fn of bucket) {
-        fn(dt, timeSec, now);
+        try {
+          fn(dt, timeSec, now);
+        } catch {
+          // isolate per-layer error so master rAF loop never halts
+        }
       }
     }
 

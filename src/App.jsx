@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SkyBackdropLayer from './engine/atmosphere/SkyBackdropLayer.jsx';
 import WeatherLayer from './engine/atmosphere/WeatherLayer.jsx';
 import CharacterStage from './engine/character/CharacterStage.jsx';
@@ -44,6 +44,7 @@ export default function App() {
 
   const [scrimOpacity, setScrimOpacity] = useState(0.26);
   const [secondaryReady, setSecondaryReady] = useState(false);
+  const userPickedCityRef = useRef(false);
 
   // Defer secondary glass & overlay chunks slightly after first paint to minimize TBT
   useEffect(() => {
@@ -88,6 +89,8 @@ export default function App() {
 
     // First-gesture Web Audio unlock so scene SFX & ambient soundscapes work automatically
     const unlockAudio = () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
       const state = useNowcastStore.getState();
       if (!state.audioEnabled) {
         state.setAudioEnabled(true);
@@ -137,7 +140,8 @@ export default function App() {
   }, [toggleZenMode, setZenMode]);
 
   const loadCity = useCallback(
-    async (city) => {
+    async (city, isUserAction = true) => {
+      if (isUserAction) userPickedCityRef.current = true;
       setWeatherLoading();
       try {
         const data = await fetchCityWeather(city);
@@ -152,7 +156,7 @@ export default function App() {
   // Initial weather load: auto-use GPS only if already granted (avoids prompting on page load);
   // users can tap Locate anytime in TopOpticalBar for live GPS.
   useEffect(() => {
-    let userPickedCity = false;
+    let unmounted = false;
 
     const tryAutoGeolocation = async () => {
       if (typeof navigator !== 'undefined' && navigator.geolocation && navigator.permissions?.query) {
@@ -162,10 +166,10 @@ export default function App() {
             navigator.geolocation.getCurrentPosition(
               async (pos) => {
                 const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
-                if (!userPickedCity) loadCity(gpsCity);
+                if (!unmounted && !userPickedCityRef.current) loadCity(gpsCity, false);
               },
               () => {
-                if (!userPickedCity) loadCity(activeCity);
+                if (!unmounted && !userPickedCityRef.current) loadCity(activeCity, false);
               },
               { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
             );
@@ -175,15 +179,15 @@ export default function App() {
           // permissions API unsupported; fall back cleanly to activeCity
         }
       }
-      if (!userPickedCity) {
-        loadCity(activeCity);
+      if (!unmounted && !userPickedCityRef.current) {
+        loadCity(activeCity, false);
       }
     };
 
     tryAutoGeolocation();
 
     return () => {
-      userPickedCity = true;
+      unmounted = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

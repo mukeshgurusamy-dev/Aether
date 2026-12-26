@@ -78,7 +78,7 @@ const PM25_BREAKPOINTS_2024 = [
 ];
 
 export function computeEpaAqi2024(pm25) {
-  if (pm25 == null || Number.isNaN(pm25)) return null;
+  if (pm25 == null || !Number.isFinite(pm25) || pm25 < 0) return null;
   const c = Math.floor(Math.max(0, pm25) * 10) / 10;
   for (const [bLo, bHi, iLo, iHi] of PM25_BREAKPOINTS_2024) {
     if (c <= bHi) {
@@ -89,7 +89,7 @@ export function computeEpaAqi2024(pm25) {
 }
 
 export function getAqiMeta(aqi) {
-  if (aqi == null) return { label: 'Unknown', color: '#94a3b8', level: 0 };
+  if (aqi == null || !Number.isFinite(aqi)) return { label: 'Unknown', color: '#94a3b8', level: 0 };
   if (aqi <= 50) return { label: 'Clean', color: '#4ade80', level: 1 };
   if (aqi <= 100) return { label: 'Moderate', color: '#facc15', level: 2 };
   if (aqi <= 150) return { label: 'Sensitive', color: '#fb923c', level: 3 };
@@ -114,6 +114,9 @@ export function getHumidityComfort(rh, dewPointC) {
 }
 
 export function buildAtmosphericWhisper({ profile, current, wetBulb, aqi, nextPrecipHour }) {
+  if (profile.isHail) {
+    return 'Icy hail or freezing rain — protect your screen and watch for slick footing.';
+  }
   if (profile.isStorm) {
     return 'Active thunderstorm overhead — stay clear of open roads and brace for strong gusts.';
   }
