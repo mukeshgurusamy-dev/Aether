@@ -52,8 +52,8 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
     let dpr = Math.min(window.devicePixelRatio || 1, hardwareGovernor.getProfile().tier <= 1 ? 1.0 : 1.5);
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
       const tierCap = hardwareGovernor.getProfile().tier <= 1 ? 1.0 : 1.5;
       dpr = Math.min(window.devicePixelRatio || 1, tierCap);
       canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -62,6 +62,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
     };
     resize();
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
 
     // Pre-allocated Starfield (SoA)
     const starX = new Float32Array(MAX_STARS);
@@ -104,6 +105,9 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
     const unsub = frameScheduler.register('sky', (dt, t) => {
       const { palette: pal, solar: sol, profile: prof, current: cur, biome: curBiome, visible: isVis } = propsRef.current;
       if (!isVis || document.hidden) return;
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
+      if (Math.abs(cw - width) > 1 || Math.abs(ch - height) > 1) resize();
 
       ctx.clearRect(0, 0, width, height);
 
@@ -512,6 +516,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
     return () => {
       unsub();
       window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
     };
   }, []);
 

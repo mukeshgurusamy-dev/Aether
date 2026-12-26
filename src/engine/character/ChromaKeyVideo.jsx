@@ -571,6 +571,11 @@ export default function ChromaKeyVideo({
             if (srcSwapped) {
               sampleBackdropKey(video);
               uploadedSrc = curSrc;
+              // Force Mobile Chrome GPU compositor flush on first frame of each clip
+              canvas.style.transform = 'translateZ(0.01px)';
+              requestAnimationFrame(() => {
+                if (canvas) canvas.style.transform = 'translateZ(0)';
+              });
             }
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);

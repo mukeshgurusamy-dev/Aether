@@ -71,8 +71,8 @@ export default function WeatherLayer({ current, profile, activeCity }) {
     let dpr = Math.min(window.devicePixelRatio || 1, hardwareGovernor.getProfile().mapDprCap, 1.5);
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
       const tierCap = hardwareGovernor.getProfile().tier <= 1 ? 1.0 : 1.5;
       dpr = Math.min(window.devicePixelRatio || 1, tierCap);
       canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -81,6 +81,7 @@ export default function WeatherLayer({ current, profile, activeCity }) {
     };
     resize();
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
 
     // Pre-allocated SoA Float32Arrays (zero GC)
     const rainX = new Float32Array(MAX_RAIN);
@@ -177,6 +178,9 @@ export default function WeatherLayer({ current, profile, activeCity }) {
     const unsubFrame = frameScheduler.register('weather', (dt, timeSec) => {
       const { current: cur, profile: prof } = propsRef.current;
       if (!cur || !prof) return;
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
+      if (Math.abs(cw - width) > 1 || Math.abs(ch - height) > 1) resize();
 
       const gov = hardwareGovernor.getProfile();
       const pScale = runtime.reducedMotion ? gov.particleScale * 0.45 : gov.particleScale;
@@ -644,6 +648,7 @@ export default function WeatherLayer({ current, profile, activeCity }) {
     return () => {
       unsubFrame();
       window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
     };
   }, []);
 
