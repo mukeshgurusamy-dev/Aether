@@ -35,6 +35,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   const foleyFiredRef = useRef(false);
   const runStartRef = useRef(0);
   const walkStartedRef = useRef(false);
+  const walkEndTimerRef = useRef(null);
 
   const weatherClip = profile?.clip || CHARACTER_CLIPS.sunny;
   const sceneKey = `${profile?.category || 'clear'}:${weatherClip}`;
@@ -134,24 +135,28 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     }
   }, [sceneKey, introSequenceId, beat, isScrubbing, activePresetId, setBeat]);
 
-  // Safety timeouts so intro never stalls on slow connections
+  // Safety timeouts: Beat 1 waits generously for cold mobile download; Beat 2 finishes only AFTER full 4.6s walk
   useEffect(() => {
+    clearTimeout(walkEndTimerRef.current);
     if (beat === 'beat1_intro') {
       const id = setTimeout(() => {
         if (useNowcastStore.getState().beat === 'beat1_intro') {
           setBeat('beat2_run');
         }
-      }, 6500);
+      }, 12000);
       return () => clearTimeout(id);
     }
     if (beat === 'beat2_run') {
-      runStartRef.current = performance.now();
-      const id = setTimeout(() => {
-        if (useNowcastStore.getState().beat === 'beat2_run') {
+      // Fallback only if video fails to load within 11s; normal completion is driven from handleTimeUpdate once walk starts
+      const fallbackId = setTimeout(() => {
+        if (useNowcastStore.getState().beat === 'beat2_run' && !walkStartedRef.current) {
           setBeat('beat3_wave');
         }
-      }, 4800);
-      return () => clearTimeout(id);
+      }, 11000);
+      return () => {
+        clearTimeout(fallbackId);
+        clearTimeout(walkEndTimerRef.current);
+      };
     }
     if (beat === 'beat3_wave') {
       if (!skidFiredRef.current) {
@@ -162,7 +167,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
         if (useNowcastStore.getState().beat === 'beat3_wave') {
           setBeat('beat4_idle');
         }
-      }, 4000);
+      }, 4200);
       return () => clearTimeout(id);
     }
     return undefined;
@@ -235,10 +240,16 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     (currentTime, _duration, clipSrc) => {
       if (beat === 'beat2_run' && !walkStartedRef.current && clipSrc === weatherClip) {
         walkStartedRef.current = true;
-        runStartRef.current = performance.now() - Math.min((currentTime || 0) * 1000, 400);
+        runStartRef.current = performance.now() - Math.min((currentTime || 0) * 1000, 250);
+        clearTimeout(walkEndTimerRef.current);
+        walkEndTimerRef.current = setTimeout(() => {
+          if (useNowcastStore.getState().beat === 'beat2_run') {
+            setBeat('beat3_wave');
+          }
+        }, 4650);
       }
     },
-    [beat, weatherClip]
+    [beat, weatherClip, setBeat]
   );
 
   const handleEnded = useCallback(() => {

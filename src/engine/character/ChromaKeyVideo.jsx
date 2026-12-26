@@ -174,8 +174,8 @@ export default function ChromaKeyVideo({
     onTimeUpdate,
   };
 
-  // Swap active video source using ping-pong dual slots for 0ms preloaded transitions,
-  // then preload the next clip into the idle slot.
+  // Swap active video source using ping-pong dual slots for 0ms preloaded transitions.
+  // Preloading lives in its own effect below so changing preloadSrc NEVER restarts the active clip!
   useEffect(() => {
     const curActive = getActiveVideo();
     const curIdle = getIdleVideo();
@@ -200,6 +200,7 @@ export default function ChromaKeyVideo({
       v.pause();
       v.src = src;
       v.setAttribute('data-src', src);
+      v.preload = 'auto';
     }
     v.muted = !tryUnmute;
     v.volume = 0.65;
@@ -223,11 +224,11 @@ export default function ChromaKeyVideo({
       }
     };
 
-    // Call play() cleanly once ready (avoids triple play() promise race on mobile Chrome)
     if (v.readyState >= 2) {
       startPlay();
     } else {
       v.addEventListener('loadeddata', startPlay, { once: true });
+      v.addEventListener('canplay', startPlay, { once: true });
     }
 
     const handleEnded = () => {
@@ -241,30 +242,32 @@ export default function ChromaKeyVideo({
 
     v.addEventListener('ended', handleEnded);
 
-    // Preload next clip into the now-idle slot (metadata-only on mobile to avoid MediaCodec contention)
-    const pv = getIdleVideo();
-    if (pv) {
-      if (preloadSrc && preloadSrc !== src) {
-        if (pv.getAttribute('data-src') !== preloadSrc) {
-          pv.pause();
-          pv.src = preloadSrc;
-          pv.setAttribute('data-src', preloadSrc);
-          pv.preload = 'auto';
-          pv.load();
-        }
-      } else if (pv.getAttribute('data-src')) {
-        pv.pause();
-        pv.removeAttribute('src');
-        pv.removeAttribute('data-src');
-        pv.load();
-      }
-    }
-
     return () => {
       v.removeEventListener('loadeddata', startPlay);
+      v.removeEventListener('canplay', startPlay);
       v.removeEventListener('ended', handleEnded);
     };
-  }, [src, preloadSrc, loop]);
+  }, [src, loop]);
+
+  // Preload the next clip into the idle ping-pong slot without ever interrupting the active clip
+  useEffect(() => {
+    const pv = getIdleVideo();
+    if (!pv) return;
+    if (preloadSrc && preloadSrc !== src) {
+      if (pv.getAttribute('data-src') !== preloadSrc) {
+        pv.pause();
+        pv.src = preloadSrc;
+        pv.setAttribute('data-src', preloadSrc);
+        pv.preload = 'auto';
+        pv.load();
+      }
+    } else if (pv.getAttribute('data-src')) {
+      pv.pause();
+      pv.removeAttribute('src');
+      pv.removeAttribute('data-src');
+      pv.load();
+    }
+  }, [preloadSrc, src]);
 
   // Live sync video audio mute state (for Beat 1 window-break video audio!)
   useEffect(() => {

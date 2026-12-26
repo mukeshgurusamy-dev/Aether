@@ -234,7 +234,12 @@ export default function App() {
 
   const profile = useMemo(() => {
     if (!effectiveCurrent) {
-      return resolveWeatherProfile({ latitude: activeCity.latitude });
+      return resolveWeatherProfile({
+        latitude: activeCity.latitude,
+        solarAltitudeDeg: solar.altitudeDeg,
+        isDay: solar.altitudeDeg > -2 ? 1 : 0,
+        isMorning: solar.isMorning,
+      });
     }
     const aqiVal = effectiveCurrent.us_aqi ?? computeEpaAqi2024(effectiveCurrent.pm2_5) ?? 30;
     const resolved = resolveWeatherProfile({
@@ -344,7 +349,7 @@ export default function App() {
 
       {/* Plane 3: 60 FPS Hardware-Accelerated 2D Canvas Weather */}
       <WeatherLayer
-        current={effectiveCurrent}
+        current={effectiveCurrent || { cloud_cover: 24, wind_speed_10m: 12, wind_gusts_10m: 18, wind_direction_10m: 180 }}
         profile={profile}
         activeCity={activeCity}
       />
