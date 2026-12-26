@@ -39,7 +39,7 @@ Most weather apps show static numbers inside boxed cards. **Aethers** replaces t
 - **24-Hour Futuristic Scrubber (`CelestialHorizonArc`):** Drag the glowing Sun/Moon orb across the horizon curve to preview **future temperature, chance of rain, humidity, UV, visibility, sky radiance, and character scenes** hour by hour.
 - **7-Day Topographic Outlook (`TopographicWave`):** Smooth `d3-shape` monotone spline temperature band (`curveMonotoneX`), rain probability bars, UV & wind readouts, and an instant **Wave / List** view toggle.
 - **Tap-to-Explain Optical Telemetry Strip:** Plain-English explanations for **Feels Like & High/Low**, **Wind Speed & Compass Direction**, **Humidity & Dew-Point Comfort**, **UV Index**, **US AQI & PM2.5**, **Surface Pressure**, and **Visibility**.
-- **Spotlight City Search (`/` or `⌘K`) & 3 Pinned Cities:** Fast keyboard-first city search (`cmdk`), rolling 3-city quick-switch bar with live mini-clocks, `°C / °F` toggle, and **Zen Mode (`Z`)**.
+- **Spotlight City Search (`/` or `⌘K`), 1-Tap GPS & 3 Pinned Cities:** Fast keyboard-first city search (`cmdk`) with **`Current`** GPS location tagging and **Recent Searches** history, a 1-tap GPS locate button in the header, rolling 3-city quick-switch bar with live mini-clocks across mobile/tablet/desktop, `°C / °F` toggle, and **Zen Mode (`Z` or tap)** on all screen sizes.
 
 ### 60 FPS Physical Sky, Weather & Glass Engines
 - **Plane 1 — Physical Sky & Biome Horizons (`SkyBackdropLayer` + `skyPhysics.js`):**
@@ -49,7 +49,7 @@ Most weather apps show static numbers inside boxed cards. **Aethers** replaces t
   - 260-star Dravins-scintillating starfield, Milky Way dust band, and shooting stars.
   - Biome-aware parallax skylines (`coastal`, `alpine`, `desert`, `urban` with lit night windows) and Lagarde wet-ground puddle ripples.
 - **Plane 2 — 17-Scene 2.5D Chroma-Keyed Character (`CharacterStage` + `ChromaKeyVideo`):**
-  - Custom **WebGL2 YCbCr chroma-key shader** (`gl_VertexID` zero-VBO fullscreen triangle) with per-frame 3-point backdrop sampling, branchless skin/outfit protection, Porter-Duff decontamination, Vlahos spill suppression, and dynamic solar/lunar directional ground shadows.
+  - Custom **WebGL2 YCbCr chroma-key shader** (explicit VAO/VBO fullscreen triangle for full mobile Adreno/Mali parity) with ping-pong dual `<video>` preloading, 4-corner backdrop sampling with decoder-flush retry, branchless skin/outfit protection, Porter-Duff decontamination, Vlahos spill suppression, and dynamic solar/lunar directional ground shadows.
   - 4-beat choreography (**Window-Break Entrance → Weather Performance Run → Skid-Stop & Wave → Loop**) mapped via a 15-priority WMO + solar-phase selector (`sunny`, `rain`, `storm`, `snow`, `fog_lantern`, `aurora`, `heatwave`, `windy_gale`, `dust_haze`, `sunshower_rainbow`, `hail_dodge`, `dawn`, `sunset`, `overcast`, `clear_night`).
 - **Plane 3 — Hardware-Accelerated 2D Weather (`WeatherLayer`):**
   - Structure-of-Arrays (`Float32Array`) particle pools with zero per-frame GC allocation: rain streaks, snow crystals, hail, autumn leaves, dust haze, fog banks, Birkeland aurora curtains, Schonland/DBM branched lightning, Descartes 42° sunshower rainbow, Gladstone-Dale heatwave shimmer, and 2.5D Z-axis footstep splashes.
@@ -95,7 +95,7 @@ FrameScheduler (Single Master rAF Loop)
 ## Project Structure
 
 ```text
-Nowcast/
+Aethers/
 ├── public/
 │   ├── .well-known/
 │   │   ├── ard.json              # Agentic Resource Discovery (ARD v0.91) manifest
@@ -113,11 +113,12 @@ Nowcast/
 │   │   ├── AtmosphereLabBar.jsx  # Instant weather & solar preset switcher
 │   │   ├── CelestialHorizonArc.jsx # Draggable 24h futuristic timeline scrubber
 │   │   ├── DepthHero.jsx         # Sculptural temp hero & live ticking IANA clock
+│   │   ├── InstallPromptToast.jsx # Glassmorphic PWA install notification with live progress bar
 │   │   ├── NowcastLogo.jsx       # Optimized WebP brand mark
 │   │   ├── OpticalTelemetryStrip.jsx # Tap-to-explain atmospheric telemetry bar
 │   │   ├── SoundFaderRack.jsx    # Master/Rain/Wind/Thunder mixer + Behind Glass filter
-│   │   ├── SpotlightSearch.jsx   # '/' & Cmd+K global city search + 3-city pinning
-│   │   ├── TopOpticalBar.jsx     # Borderless top bar, pinned cities & FFT equalizer
+│   │   ├── SpotlightSearch.jsx   # '/' & Cmd+K global search, Current GPS tag, Recents & 3-city pins
+│   │   ├── TopOpticalBar.jsx     # Borderless top bar, 1-tap GPS, pinned cities, Zen & FFT equalizer
 │   │   └── TopographicWave.jsx   # 7-day spline outlook (Wave / List toggle)
 │   ├── engine/
 │   │   ├── atmosphere/           # SkyBackdropLayer, skyPhysics, WeatherLayer, WetGlass, FrostGlass
@@ -153,8 +154,8 @@ Nowcast/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/mukeshgurusamy-dev/Aether.git
-cd Aether
+git clone https://github.com/mukeshgurusamy-dev/Aethers.git
+cd Aethers
 
 # 2. Install dependencies
 npm install
