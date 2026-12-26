@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { CLIP_META } from '../../services/wmoCodes.js';
 import { isMobileDevice } from '../core/HardwareGovernor.js';
 import { runtime } from '../../store/useNowcastStore.js';
@@ -120,12 +120,6 @@ function hexToNormRgb(hex) {
   ];
 }
 
-function isAndroidChrome() {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  return /Android/i.test(ua) && /Chrome\//i.test(ua);
-}
-
 export default function ChromaKeyVideo({
   src,
   preloadSrc,
@@ -148,7 +142,6 @@ export default function ChromaKeyVideo({
   const videoBRef = useRef(null);
   const activeSlotRef = useRef(0);
   const sampleCanvasRef = useRef(null);
-  const [force2D, setForce2D] = useState(() => isAndroidChrome());
   const getActiveVideo = () => (activeSlotRef.current === 0 ? videoARef.current : videoBRef.current);
   const getIdleVideo = () => (activeSlotRef.current === 0 ? videoBRef.current : videoARef.current);
   const keyRef = useRef({
@@ -295,96 +288,23 @@ export default function ChromaKeyVideo({
     }
   }, [playbackRate]);
 
-  // WebGL2 compositor pipeline (with automatic 2D canvas fallback on mobile GPUs where texImage2D(video) yields 0 pixels)
+  // Full WebGL2 YCbCr chroma-key compositor across all browsers (desktop & mobile)
   useEffect(() => {
     const canvas = canvasRef.current;
     const videoA = videoARef.current;
     const videoB = videoBRef.current;
     if (!canvas || !videoA || !videoB) return;
 
-    const gl = force2D
-      ? null
-      : canvas.getContext('webgl2', {
-          alpha: true,
-          premultipliedAlpha: true,
-          antialias: false,
-          depth: false,
-          stencil: false,
-          preserveDrawingBuffer: false,
-          powerPreference: 'default',
-        });
-
-    if (!gl) {
-      // 2D canvas chroma-key renderer (runs at video frame rate with spill suppression & floor/watermark crop)
-      const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx2d) return;
-      let alive2d = true;
-      let raf2d = null;
-      let last2dTime = -1;
-      const draw2d = () => {
-        if (!alive2d) return;
-        const video = activeSlotRef.current === 0 ? videoA : videoB;
-        if (!document.hidden && video.readyState >= 2 && video.videoWidth > 0) {
-          const curSrc = propsRef.current.src;
-          const meta = CLIP_META[curSrc] || {};
-          if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
-            video.currentTime = 0.0;
-          }
-          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0, video.getAttribute('data-src') || curSrc);
-          if (Math.abs(video.currentTime - last2dTime) > 0.001) {
-            last2dTime = video.currentTime;
-            const targetW = Math.min(video.videoWidth, 480);
-            const targetH = Math.round((targetW * video.videoHeight) / video.videoWidth);
-            if (canvas.width !== targetW || canvas.height !== targetH) {
-              canvas.width = targetW;
-              canvas.height = targetH;
-            }
-            ctx2d.clearRect(0, 0, targetW, targetH);
-            ctx2d.save();
-            if (propsRef.current.flipX) {
-              ctx2d.translate(targetW, 0);
-              ctx2d.scale(-1, 1);
-            }
-            ctx2d.drawImage(video, 0, 0, targetW, targetH);
-            ctx2d.restore();
-            const img = ctx2d.getImageData(0, 0, targetW, targetH);
-            const d = img.data;
-            const floorY = Math.floor((meta.floorCrop ?? 0.99) * targetH);
-            const wmX = Math.floor(0.88 * targetW);
-            const wmY = Math.floor(0.85 * targetH);
-            for (let y = 0; y < targetH; y++) {
-              const rowOff = y * targetW;
-              for (let x = 0; x < targetW; x++) {
-                const i = (rowOff + x) * 4;
-                if (y >= floorY || (x >= wmX && y >= wmY)) {
-                  d[i + 3] = 0;
-                  continue;
-                }
-                const r = d[i];
-                const g = d[i + 1];
-                const b = d[i + 2];
-                if (b > g + 16 && r > g + 28) {
-                  d[i + 3] = 0;
-                } else {
-                  const spill = Math.max(0, Math.min(r, b) - g);
-                  if (spill > 0) {
-                    d[i] = Math.max(0, r - spill * 0.65);
-                    d[i + 2] = Math.max(0, b - spill * 0.65);
-                  }
-                }
-              }
-            }
-            ctx2d.putImageData(img, 0, 0);
-          }
-        }
-        raf2d = requestAnimationFrame(draw2d);
-      };
-      raf2d = requestAnimationFrame(draw2d);
-      return () => {
-        alive2d = false;
-        if (raf2d !== null) cancelAnimationFrame(raf2d);
-      };
-    }
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+      powerPreference: 'default',
+    });
+    if (!gl) return;
 
     let program = null;
     let loc = null;
@@ -465,8 +385,6 @@ export default function ChromaKeyVideo({
     let contextLost = false;
     let alive = true;
     let lastDrawnTime = -1;
-    let blankChecks = 0;
-    const probePx = new Uint8Array(4);
 
     const onContextLost = (e) => {
       e.preventDefault();
@@ -614,26 +532,6 @@ export default function ChromaKeyVideo({
         gl.uniform1f(loc.uFlipX, propsRef.current.flipX ? 1.0 : 0.0);
 
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-        // Mobile GPU watchdog: if WebGL2 texImage2D(video) yields 0 visible pixels while video plays, swap to 2D canvas
-        if (hasTextureUploaded && !video.paused && video.currentTime > 0.35 && blankChecks >= 0) {
-          let anyAlpha = false;
-          const cw = canvas.width;
-          const ch = canvas.height;
-          for (let sy = 0.25; sy <= 0.75 && !anyAlpha; sy += 0.25) {
-            for (let sx = 0.25; sx <= 0.75 && !anyAlpha; sx += 0.25) {
-              gl.readPixels(Math.floor(cw * sx), Math.floor(ch * sy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, probePx);
-              if (probePx[3] > 10) anyAlpha = true;
-            }
-          }
-          if (anyAlpha) {
-            blankChecks = -1; // WebGL2 verified working
-          } else if (++blankChecks >= 4) {
-            blankChecks = -1;
-            setForce2D(true);
-            return;
-          }
-        }
       }
       rafId = requestAnimationFrame(renderLoop);
     };
@@ -650,22 +548,23 @@ export default function ChromaKeyVideo({
       if (rvfcB !== null && typeof videoB.cancelVideoFrameCallback === 'function') {
         videoB.cancelVideoFrameCallback(rvfcB);
       }
-      if (!force2D) {
-        [videoA, videoB].forEach((vid) => {
-          vid.pause();
-        });
-      }
+      [videoA, videoB].forEach((vid) => {
+        vid.pause();
+        vid.removeAttribute('src');
+        vid.removeAttribute('data-src');
+        vid.load();
+      });
       if (tex) gl.deleteTexture(tex);
       if (vbo) gl.deleteBuffer(vbo);
       if (vao) gl.deleteVertexArray(vao);
       if (program) gl.deleteProgram(program);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, [force2D]);
+  }, []);
 
   return (
     <div className={`relative ${className}`} style={style}>
-      <canvas key={force2D ? '2d' : 'gl'} ref={canvasRef} className="relative z-10 w-full h-full block pointer-events-none" />
+      <canvas ref={canvasRef} className="relative z-10 w-full h-full block pointer-events-none" />
       <video
         ref={videoARef}
         style={{ position: 'absolute', left: 0, top: 0, width: '4px', height: '4px', opacity: 0.001, pointerEvents: 'none', zIndex: 0 }}

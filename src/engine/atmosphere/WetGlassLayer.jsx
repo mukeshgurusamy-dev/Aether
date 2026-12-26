@@ -135,19 +135,15 @@ export default function WetGlassLayer({ active, intensity = 0.6, tempText = '29Â
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
-    const isAndroidChrome = /Android/i.test(ua) && /Chrome\//i.test(ua);
-    const gl = isAndroidChrome
-      ? null
-      : canvas.getContext('webgl2', {
-          alpha: true,
-          premultipliedAlpha: true,
-          antialias: false,
-          depth: false,
-          stencil: false,
-          preserveDrawingBuffer: false,
-          powerPreference: 'default',
-        });
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+      powerPreference: 'default',
+    });
     if (!gl) return;
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
