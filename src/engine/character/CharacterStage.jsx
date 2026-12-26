@@ -115,11 +115,16 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     }
     if (sceneKey === prevSceneKeyRef.current) return;
     prevSceneKeyRef.current = sceneKey;
+    // Never cut off the initial Beat 1 window-break entrance when live weather data arrives;
+    // Beat 2 will automatically play the updated weatherClip as soon as Beat 1 finishes.
+    if (beat === 'beat1_intro' && !isScrubbing && activePresetId === 'live') {
+      return;
+    }
     runStartRef.current = performance.now();
     if (beat !== 'beat2_run') {
       setBeat('beat2_run');
     }
-  }, [sceneKey, introSequenceId, beat, setBeat]);
+  }, [sceneKey, introSequenceId, beat, isScrubbing, activePresetId, setBeat]);
 
   // Safety timeouts so intro never stalls on slow connections
   useEffect(() => {
