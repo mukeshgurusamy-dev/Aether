@@ -44,6 +44,7 @@ export default function App() {
 
   const [scrimOpacity, setScrimOpacity] = useState(0.26);
   const [secondaryReady, setSecondaryReady] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
   const userPickedCityRef = useRef(false);
 
   // Defer secondary glass & overlay chunks slightly after first paint to minimize TBT
@@ -161,6 +162,30 @@ export default function App() {
     [setWeatherLoading, setWeatherData, setWeatherError]
   );
 
+  const handleLocateMe = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation || locatingGps) return;
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+          const store = useNowcastStore.getState();
+          store.setCurrentLocationCity(gpsCity);
+          store.addRecentCity(gpsCity);
+          loadCity(gpsCity, true);
+        } catch {
+          // ignore lookup errors
+        } finally {
+          setLocatingGps(false);
+        }
+      },
+      () => {
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 180000 }
+    );
+  }, [locatingGps, loadCity]);
+
   // Initial weather load: auto-use GPS only if already granted (avoids prompting on page load);
   // users can tap Locate anytime in TopOpticalBar for live GPS.
   useEffect(() => {
@@ -175,6 +200,7 @@ export default function App() {
               async (pos) => {
                 try {
                   const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+                  useNowcastStore.getState().setCurrentLocationCity(gpsCity);
                   if (!unmounted && !userPickedCityRef.current) loadCity(gpsCity, false);
                 } catch {
                   if (!unmounted && !userPickedCityRef.current) loadCity(activeCity, false);
@@ -386,7 +412,7 @@ export default function App() {
       )}
 
       {/* Plane 5: Zero-Card "Living Horizon" Optical HUD */}
-      <TopOpticalBar onSelectCity={loadCity} />
+      <TopOpticalBar onSelectCity={loadCity} onLocateMe={handleLocateMe} locatingGps={locatingGps} />
 
       <DepthHero
         activeCity={activeCity}

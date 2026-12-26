@@ -3,6 +3,7 @@ import { DEFAULT_CITY, SUGGESTED_CITIES } from '../services/weatherApi.js';
 
 const PINNED_KEY = 'nowcast_pinned_cities_v2';
 const RECENT_KEY = 'aether_recent_cities_v1';
+const CURRENT_LOC_KEY = 'aether_current_location_v1';
 const UNIT_KEY = 'nowcast_temp_unit_v2';
 
 function isValidCity(c) {
@@ -76,6 +77,20 @@ function loadRecent() {
   return [];
 }
 
+function loadCurrentLocation() {
+  try {
+    const raw = localStorage.getItem(CURRENT_LOC_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const clean = sanitizeCity(parsed);
+      if (clean) return { ...clean, isCurrentLocation: true };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
 function loadUnit() {
   try {
     return localStorage.getItem(UNIT_KEY) === 'F' ? 'F' : 'C';
@@ -121,6 +136,7 @@ export const useNowcastStore = create((set, get) => ({
   activeCity: DEFAULT_CITY,
   pinnedCities: loadPinned(),
   recentCities: loadRecent(),
+  currentLocationCity: loadCurrentLocation(),
   weatherData: null,
   isLoading: true,
   error: null,
@@ -166,6 +182,17 @@ export const useNowcastStore = create((set, get) => ({
     }),
 
   setBeat: (beat) => set({ beat }),
+  setCurrentLocationCity: (city) => {
+    const clean = sanitizeCity(city);
+    if (!clean) return;
+    const marked = { ...clean, isCurrentLocation: true };
+    try {
+      localStorage.setItem(CURRENT_LOC_KEY, JSON.stringify(marked));
+    } catch {
+      // ignore storage errors
+    }
+    set({ currentLocationCity: marked });
+  },
   replayIntro: () =>
     set((s) => ({
       beat: 'beat1_intro',

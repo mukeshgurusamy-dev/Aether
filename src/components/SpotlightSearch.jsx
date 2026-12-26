@@ -15,8 +15,10 @@ export default function SpotlightSearch({ onSelectCity }) {
   const setOpen = useNowcastStore((s) => s.setSpotlightOpen);
   const pinnedCities = useNowcastStore((s) => s.pinnedCities);
   const recentCities = useNowcastStore((s) => s.recentCities);
+  const currentLocationCity = useNowcastStore((s) => s.currentLocationCity);
   const togglePinCity = useNowcastStore((s) => s.togglePinCity);
   const addRecentCity = useNowcastStore((s) => s.addRecentCity);
+  const setCurrentLocationCity = useNowcastStore((s) => s.setCurrentLocationCity);
   const clearRecentCities = useNowcastStore((s) => s.clearRecentCities);
 
   const [query, setQuery] = useState('');
@@ -30,7 +32,7 @@ export default function SpotlightSearch({ onSelectCity }) {
     const onKey = (e) => {
       if ((e.key === '/' && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
         const tag = document.activeElement?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
         e.preventDefault();
         setOpen(true);
       } else if (e.key === 'Escape' && useNowcastStore.getState().spotlightOpen) {
@@ -89,6 +91,7 @@ export default function SpotlightSearch({ onSelectCity }) {
       async (pos) => {
         try {
           const city = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+          setCurrentLocationCity(city);
           addRecentCity(city);
           setOpen(false);
           onSelectCity(city);
@@ -161,39 +164,67 @@ export default function SpotlightSearch({ onSelectCity }) {
               </Command.Empty>
             )}
             {(() => {
-              const showRecent = query.trim().length < 2 && recentCities.length > 0;
+              const isEmptyQuery = query.trim().length < 2;
+              const showCurrent = isEmptyQuery && Boolean(currentLocationCity);
+              const showRecent = isEmptyQuery && recentCities.length > 0;
               const isSameCity = (a, b) =>
-                a.id === b.id ||
-                (a.name === b.name &&
-                  Math.abs(a.latitude - b.latitude) < 0.2 &&
-                  Math.abs(a.longitude - b.longitude) < 0.2);
-              const list = showRecent
-                ? [...recentCities, ...results.filter((r) => !recentCities.some((rc) => isSameCity(rc, r)))]
+                a &&
+                b &&
+                (a.id === b.id ||
+                  (a.name === b.name &&
+                    Math.abs(a.latitude - b.latitude) < 0.2 &&
+                    Math.abs(a.longitude - b.longitude) < 0.2));
+
+              const recentFiltered = showCurrent
+                ? recentCities.filter((rc) => !isSameCity(rc, currentLocationCity))
+                : recentCities;
+
+              const baseCombined = isEmptyQuery
+                ? [
+                    ...(showCurrent ? [currentLocationCity] : []),
+                    ...recentFiltered,
+                    ...results.filter(
+                      (r) =>
+                        !(showCurrent && isSameCity(r, currentLocationCity)) &&
+                        !recentFiltered.some((rc) => isSameCity(rc, r))
+                    ),
+                  ]
                 : results;
 
               return (
                 <>
-                  {showRecent && (
-                    <div className="flex items-center justify-between px-2 py-1.5 text-[10px] font-mono-optical uppercase tracking-widest text-white/45">
+                  {(showCurrent || showRecent) && (
+                    <div className="flex items-center justify-between px-2 py-1.5 text-[10px] font-mono-optical uppercase tracking-widest text-white/55">
                       <span className="inline-flex items-center gap-1.5">
-                        <History className="w-3 h-3 text-sky-300/80" />
-                        <span>Recent Searches</span>
+                        {showCurrent ? (
+                          <Navigation className="w-3 h-3 text-sky-300/90" />
+                        ) : (
+                          <History className="w-3 h-3 text-sky-300/80" />
+                        )}
+                        <span>{showCurrent && showRecent ? 'Current & Recent' : showCurrent ? 'Current Location' : 'Recent Searches'}</span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={clearRecentCities}
-                        className="hover:text-white/80 cursor-pointer transition-colors"
-                      >
-                        Clear
-                      </button>
+                      {showRecent && (
+                        <button
+                          type="button"
+                          onClick={clearRecentCities}
+                          className="hover:text-white/90 cursor-pointer transition-colors"
+                        >
+                          Clear
+                        </button>
+                      )}
                     </div>
                   )}
-                  {list.map((city) => {
+                  {baseCombined.map((city) => {
                     const isPinned = pinnedCities.some((p) => isSameCity(p, city));
-                    const isRecent = showRecent && recentCities.some((rc) => isSameCity(rc, city));
+                    const isCurrent = Boolean(
+                      (currentLocationCity && isSameCity(currentLocationCity, city)) ||
+                        city.isCurrentLocation ||
+                        String(city.id || '').startsWith('gps-')
+                    );
+                    const isRecent = !isCurrent && showRecent && recentFiltered.some((rc) => isSameCity(rc, city));
                     return (
                       <Command.Item
-                        key={`${isRecent ? 'recent-' : ''}${city.id}`}
+                        key={`${isCurrent ? 'current-' : isRecent ? 'recent-' : ''}${city.id}`}
                         value={`${city.name} ${city.admin1 || ''} ${city.country} ${city.id}`}
                         onSelect={() => {
                           addRecentCity(city);
@@ -210,6 +241,12 @@ export default function SpotlightSearch({ onSelectCity }) {
                                 {city.name}
                                 {city.admin1 ? <span className="text-white/55 font-normal">, {city.admin1}</span> : null}
                               </span>
+                              {isCurrent && (
+                                <span className="inline-flex items-center gap-1 text-[9px] font-mono-optical uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-400/20 border border-sky-300/35 text-sky-200 shrink-0">
+                                  <Navigation className="w-2.5 h-2.5 shrink-0" />
+                                  <span>Current</span>
+                                </span>
+                              )}
                               {isRecent && (
                                 <span className="text-[9px] font-mono-optical uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-sky-200/85 shrink-0">
                                   Recent

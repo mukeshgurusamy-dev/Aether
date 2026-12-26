@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FlaskConical, Navigation, Search, Sparkles } from 'lucide-react';
+import { FlaskConical, LocateFixed, Navigation, Search, Sparkles } from 'lucide-react';
 import NowcastLogo from './NowcastLogo.jsx';
 import { useNowcastStore } from '../store/useNowcastStore.js';
 import { formatCoord, formatMiniClock } from '../utils/time.js';
@@ -13,7 +13,7 @@ import { soundscape } from '../engine/audio/SoundscapeEngine.js';
  * - °C/°F unit toggle, Zen Mode ('Z'), and Atmosphere Lab toggle
  */
 
-export default function TopOpticalBar({ onSelectCity }) {
+export default function TopOpticalBar({ onSelectCity, onLocateMe, locatingGps = false }) {
   const activeCity = useNowcastStore((s) => s.activeCity);
   const pinnedCities = useNowcastStore((s) => s.pinnedCities);
   const unit = useNowcastStore((s) => s.unit);
@@ -116,6 +116,22 @@ export default function TopOpticalBar({ onSelectCity }) {
             <span className="hidden lg:inline text-[10px] text-white/45 border border-white/20 rounded px-1.5 py-0.2 font-mono-optical shrink-0">
               /
             </span>
+          </button>
+          <button
+            type="button"
+            onClick={onLocateMe}
+            disabled={locatingGps}
+            aria-label="Use my current GPS location"
+            title="Use my current GPS location"
+            className={`p-1 rounded-full transition-colors cursor-pointer shrink-0 ${
+              locatingGps
+                ? 'text-sky-300 animate-pulse'
+                : activeCity.isCurrentLocation || String(activeCity.id || '').startsWith('gps-')
+                  ? 'text-sky-300 hover:text-white'
+                  : 'text-white/60 hover:text-sky-300'
+            }`}
+          >
+            <LocateFixed className="w-3.5 h-3.5" />
           </button>
         </div>
 
