@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { DEFAULT_CITY, SUGGESTED_CITIES } from '../services/weatherApi.js';
 
 const PINNED_KEY = 'nowcast_pinned_cities_v2';
+const RECENT_KEY = 'aether_recent_cities_v1';
 const UNIT_KEY = 'nowcast_temp_unit_v2';
 
 function isValidCity(c) {
@@ -34,6 +35,21 @@ function loadPinned() {
     // ignore storage errors
   }
   return [DEFAULT_CITY, SUGGESTED_CITIES[1], SUGGESTED_CITIES[2]];
+}
+
+function loadRecent() {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(isValidCity).slice(0, 5);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
 }
 
 function loadUnit() {
@@ -80,6 +96,7 @@ export const runtime = {
 export const useNowcastStore = create((set, get) => ({
   activeCity: DEFAULT_CITY,
   pinnedCities: loadPinned(),
+  recentCities: loadRecent(),
   weatherData: null,
   isLoading: true,
   error: null,
@@ -206,6 +223,33 @@ export const useNowcastStore = create((set, get) => ({
         // ignore
       }
       return { pinnedCities: next.length ? next : [city] };
+    }),
+
+  addRecentCity: (city) =>
+    set((s) => {
+      if (!isValidCity(city)) return s;
+      const filtered = s.recentCities.filter(
+        (c) =>
+          c.id !== city.id &&
+          !(c.name === city.name && Math.abs(c.latitude - city.latitude) < 0.2)
+      );
+      const next = [city, ...filtered].slice(0, 5);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return { recentCities: next };
+    }),
+
+  clearRecentCities: () =>
+    set(() => {
+      try {
+        localStorage.removeItem(RECENT_KEY);
+      } catch {
+        // ignore
+      }
+      return { recentCities: [] };
     }),
 
   setSpotlightOpen: (spotlightOpen) => set({ spotlightOpen }),

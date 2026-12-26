@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Command } from 'cmdk';
-import { MapPin, Navigation, Pin, Search, X } from 'lucide-react';
+import { History, MapPin, Navigation, Pin, Search, X } from 'lucide-react';
 import { reverseLookupCity, searchCities, SUGGESTED_CITIES } from '../services/weatherApi.js';
 import { countryCodeToFlag, formatCoord } from '../utils/time.js';
 import { useNowcastStore } from '../store/useNowcastStore.js';
@@ -14,7 +14,10 @@ export default function SpotlightSearch({ onSelectCity }) {
   const open = useNowcastStore((s) => s.spotlightOpen);
   const setOpen = useNowcastStore((s) => s.setSpotlightOpen);
   const pinnedCities = useNowcastStore((s) => s.pinnedCities);
+  const recentCities = useNowcastStore((s) => s.recentCities);
   const togglePinCity = useNowcastStore((s) => s.togglePinCity);
+  const addRecentCity = useNowcastStore((s) => s.addRecentCity);
+  const clearRecentCities = useNowcastStore((s) => s.clearRecentCities);
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(SUGGESTED_CITIES);
@@ -84,6 +87,7 @@ export default function SpotlightSearch({ onSelectCity }) {
       async (pos) => {
         const city = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
         setGpsBusy(false);
+        addRecentCity(city);
         setOpen(false);
         onSelectCity(city);
       },
@@ -145,56 +149,90 @@ export default function SpotlightSearch({ onSelectCity }) {
                 No matching places found. Try another city name.
               </Command.Empty>
             )}
-            {results.map((city) => {
-              const isPinned = pinnedCities.some(
-                (p) =>
-                  p.id === city.id ||
-                  (p.name === city.name &&
-                    Math.abs(p.latitude - city.latitude) < 0.2 &&
-                    Math.abs(p.longitude - city.longitude) < 0.2)
-              );
-              return (
-                <Command.Item
-                  key={city.id}
-                  value={`${city.name} ${city.country}`}
-                  onSelect={() => {
-                    setOpen(false);
-                    onSelectCity(city);
-                  }}
-                  className="flex items-center justify-between gap-3 px-2 py-3 rounded-lg cursor-pointer transition-colors hover:bg-white/10"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-lg shrink-0">{countryCodeToFlag(city.country_code)}</span>
-                    <div className="min-w-0">
-                      <div className="font-display text-sm sm:text-base font-medium truncate">
-                        {city.name}
-                        {city.admin1 ? <span className="text-white/55 font-normal">, {city.admin1}</span> : null}
-                      </div>
-                      <div className="text-xs text-white/50 truncate">{city.country}</div>
-                    </div>
-                  </div>
+            {(() => {
+              const showRecent = query.trim().length < 2 && recentCities.length > 0;
+              const isSameCity = (a, b) =>
+                a.id === b.id ||
+                (a.name === b.name &&
+                  Math.abs(a.latitude - b.latitude) < 0.2 &&
+                  Math.abs(a.longitude - b.longitude) < 0.2);
+              const list = showRecent
+                ? [...recentCities, ...results.filter((r) => !recentCities.some((rc) => isSameCity(rc, r)))]
+                : results;
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="hidden sm:inline font-mono-optical text-[11px] text-white/50">
-                      {formatCoord(city.latitude, city.longitude)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        togglePinCity(city);
-                      }}
-                      className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                        isPinned ? 'text-sky-300' : 'text-white/35 hover:text-white/80'
-                      }`}
-                      title={isPinned ? 'Unpin city' : 'Pin city'}
-                    >
-                      <Pin className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </Command.Item>
+              return (
+                <>
+                  {showRecent && (
+                    <div className="flex items-center justify-between px-2 py-1.5 text-[10px] font-mono-optical uppercase tracking-widest text-white/45">
+                      <span className="inline-flex items-center gap-1.5">
+                        <History className="w-3 h-3 text-sky-300/80" />
+                        <span>Recent Searches</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearRecentCities}
+                        className="hover:text-white/80 cursor-pointer transition-colors"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                  {list.map((city) => {
+                    const isPinned = pinnedCities.some((p) => isSameCity(p, city));
+                    const isRecent = showRecent && recentCities.some((rc) => isSameCity(rc, city));
+                    return (
+                      <Command.Item
+                        key={`${isRecent ? 'recent-' : ''}${city.id}`}
+                        value={`${city.name} ${city.country}`}
+                        onSelect={() => {
+                          addRecentCity(city);
+                          setOpen(false);
+                          onSelectCity(city);
+                        }}
+                        className="flex items-center justify-between gap-3 px-2 py-3 rounded-lg cursor-pointer transition-colors hover:bg-white/10"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-lg shrink-0">{countryCodeToFlag(city.country_code)}</span>
+                          <div className="min-w-0">
+                            <div className="font-display text-sm sm:text-base font-medium truncate flex items-center gap-2">
+                              <span className="truncate">
+                                {city.name}
+                                {city.admin1 ? <span className="text-white/55 font-normal">, {city.admin1}</span> : null}
+                              </span>
+                              {isRecent && (
+                                <span className="text-[9px] font-mono-optical uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-sky-200/85 shrink-0">
+                                  Recent
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-white/50 truncate">{city.country}</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="hidden sm:inline font-mono-optical text-[11px] text-white/50">
+                            {formatCoord(city.latitude, city.longitude)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              togglePinCity(city);
+                            }}
+                            className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                              isPinned ? 'text-sky-300' : 'text-white/35 hover:text-white/80'
+                            }`}
+                            title={isPinned ? 'Unpin city' : 'Pin city'}
+                          >
+                            <Pin className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </Command.Item>
+                    );
+                  })}
+                </>
               );
-            })}
+            })()}
           </Command.List>
 
           <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono-optical text-white/45">

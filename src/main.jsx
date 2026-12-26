@@ -2,6 +2,17 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 
+// Capture beforeinstallprompt immediately at boot before lazy UI components mount
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__aetherInstallPrompt = e;
+  window.dispatchEvent(new Event('aether-install-ready'));
+});
+
+window.addEventListener('appinstalled', () => {
+  window.__aetherInstallPrompt = null;
+});
+
 createRoot(document.getElementById('root')).render(<App />);
 
 // Load display & mono fonts asynchronously after initial render (zero render blocking, strict-CSP safe)

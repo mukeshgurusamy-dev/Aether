@@ -52,15 +52,27 @@ export default function InstallPromptToast() {
 
     let revealTimer = null;
 
+    const activatePrompt = (evt) => {
+      if (!evt) return;
+      setDeferredPrompt(evt);
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(() => setVisible(true), 3200);
+    };
+
+    if (window.__aetherInstallPrompt) {
+      activatePrompt(window.__aetherInstallPrompt);
+    }
+
+    const onReady = () => activatePrompt(window.__aetherInstallPrompt);
     const onBeforeInstall = (e) => {
       e.preventDefault();
-      setDeferredPrompt(e);
-      clearTimeout(revealTimer);
-      revealTimer = setTimeout(() => setVisible(true), 4200);
+      window.__aetherInstallPrompt = e;
+      activatePrompt(e);
     };
 
     const onInstalled = () => {
       clearInterval(progressTimerRef.current);
+      window.__aetherInstallPrompt = null;
       setPhase('installed');
       setProgress(100);
       setTimeout(() => {
@@ -69,17 +81,19 @@ export default function InstallPromptToast() {
       }, 2200);
     };
 
+    window.addEventListener('aether-install-ready', onReady);
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
 
     if (isIosSafari()) {
       setIosHint(true);
-      revealTimer = setTimeout(() => setVisible(true), 4800);
+      revealTimer = setTimeout(() => setVisible(true), 4200);
     }
 
     return () => {
       clearTimeout(revealTimer);
       clearInterval(progressTimerRef.current);
+      window.removeEventListener('aether-install-ready', onReady);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
