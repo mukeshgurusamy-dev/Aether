@@ -44,7 +44,7 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     let width = window.innerWidth;
@@ -101,14 +101,18 @@ export default function SkyBackdropLayer({ palette, solar, profile, activeCity, 
     let ripCursor = 0;
     let ripSpawnAcc = 0;
     let ecoSkip = 0;
+    let ecoDt = 0;
 
-    const unsub = frameScheduler.register('sky', (dt, t) => {
+    const unsub = frameScheduler.register('sky', (rawDt, t) => {
       const { palette: pal, solar: sol, profile: prof, current: cur, biome: curBiome, visible: isVis } = propsRef.current;
       if (!isVis || document.hidden) return;
+      ecoDt += rawDt;
       if (hardwareGovernor.getProfile().tier === 0) {
         ecoSkip = (ecoSkip + 1) % 3;
         if (ecoSkip !== 0) return;
       }
+      const dt = ecoDt;
+      ecoDt = 0;
 
       ctx.clearRect(0, 0, width, height);
 

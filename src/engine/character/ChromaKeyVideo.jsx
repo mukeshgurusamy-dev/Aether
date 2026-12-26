@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CLIP_META } from '../../services/wmoCodes.js';
+import { isMobileDevice } from '../core/HardwareGovernor.js';
 import { runtime } from '../../store/useNowcastStore.js';
 
 /**
@@ -239,7 +240,7 @@ export default function ChromaKeyVideo({
 
     v.addEventListener('ended', handleEnded);
 
-    // Preload next clip into the now-idle slot
+    // Preload next clip into the now-idle slot (metadata-only on mobile to avoid MediaCodec contention)
     const pv = getIdleVideo();
     if (pv) {
       if (preloadSrc && preloadSrc !== src) {
@@ -247,7 +248,7 @@ export default function ChromaKeyVideo({
           pv.pause();
           pv.src = preloadSrc;
           pv.setAttribute('data-src', preloadSrc);
-          pv.preload = 'auto';
+          pv.preload = isMobileDevice() ? 'metadata' : 'auto';
           pv.load();
         }
       } else if (pv.getAttribute('data-src')) {
@@ -389,6 +390,7 @@ export default function ChromaKeyVideo({
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
     // Tight 1x1 dummy pre-warm to compile PSO before Beat 1
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([242, 42, 203, 255]));

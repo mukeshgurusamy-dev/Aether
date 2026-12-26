@@ -3,6 +3,7 @@ import { RotateCw, Volume2 } from 'lucide-react';
 import ChromaKeyVideo from './ChromaKeyVideo.jsx';
 import { CHARACTER_CLIPS } from '../../services/wmoCodes.js';
 import { frameScheduler } from '../core/FrameScheduler.js';
+import { isMobileDevice } from '../core/HardwareGovernor.js';
 import { runtime, useNowcastStore } from '../../store/useNowcastStore.js';
 
 /**
@@ -72,8 +73,9 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     }
   }, [beat, audioEnabled, introSequenceId, sceneKey, profile?.category]);
 
-  // Background-warm core character clips after mount so timeline & Lab switches are instant on mobile & desktop
+  // Background-warm core character clips on desktop only (mobile preserves bandwidth & MediaCodec decoders)
   useEffect(() => {
+    if (isMobileDevice()) return undefined;
     const coreClips = [
       CHARACTER_CLIPS.sunny,
       CHARACTER_CLIPS.wave,
