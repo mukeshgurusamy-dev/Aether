@@ -102,7 +102,7 @@ export default function SpotlightSearch({ onSelectCity }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[max(3.5rem,10dvh)] px-3 sm:px-4 bg-[#070b14]/92"
+      className="aether-spotlight fixed inset-0 z-50 flex items-start justify-center pt-[max(3.5rem,10dvh)] px-3 sm:px-4 bg-[#070b14]/92"
       onClick={() => setOpen(false)}
     >
       <div
@@ -117,7 +117,7 @@ export default function SpotlightSearch({ onSelectCity }) {
               value={query}
               onValueChange={(v) => setQuery(v.startsWith('/') ? v.slice(1) : v)}
               placeholder="Search any city or neighborhood on Earth..."
-              className="w-full bg-transparent text-lg sm:text-xl font-display text-white placeholder:text-white/45 outline-none"
+              className="aether-spotlight-input w-full bg-transparent text-lg sm:text-xl font-display text-white placeholder:text-white/45 outline-none"
             />
             <button
               type="button"
@@ -194,7 +194,7 @@ export default function SpotlightSearch({ onSelectCity }) {
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="text-lg shrink-0">{countryCodeToFlag(city.country_code)}</span>
                           <div className="min-w-0">
-                            <div className="font-display text-sm sm:text-base font-medium truncate flex items-center gap-2">
+                            <div className="aether-spotlight-city font-display text-sm sm:text-base font-medium truncate flex items-center gap-2">
                               <span className="truncate">
                                 {city.name}
                                 {city.admin1 ? <span className="text-white/55 font-normal">, {city.admin1}</span> : null}

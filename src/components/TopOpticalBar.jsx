@@ -79,8 +79,8 @@ export default function TopOpticalBar({ onSelectCity }) {
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 pointer-events-auto">
-      <div className="max-w-[2200px] mx-auto flex items-center justify-between gap-2 sm:gap-3 border-b border-white/18 pb-2.5 optical-text-shadow">
+    <header className="aether-top-bar fixed top-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 pointer-events-auto">
+      <div className="aether-top-bar-inner max-w-[2200px] mx-auto flex items-center justify-between gap-2 sm:gap-3 border-b border-white/18 pb-2.5 optical-text-shadow">
         {/* Left: Aether Brand Mark + City & Coordinates Spotlight Trigger */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <NowcastLogo showWordmark={true} />
@@ -92,7 +92,7 @@ export default function TopOpticalBar({ onSelectCity }) {
             title="Search any city (press /)"
           >
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-300/90 group-hover:scale-110 transition-transform shrink-0" />
-            <span className="font-display text-xs sm:text-base 2xl:text-lg font-semibold tracking-wide uppercase truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[260px] lg:max-w-none">
+            <span className="aether-city-name font-display text-xs sm:text-base 2xl:text-lg font-semibold tracking-wide uppercase truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[260px] lg:max-w-none">
               {activeCity.name}
               {activeCity.country_code ? `, ${activeCity.country_code}` : ''}
             </span>
@@ -143,7 +143,7 @@ export default function TopOpticalBar({ onSelectCity }) {
         </nav>
 
         {/* Right: Equalizer, °C/°F, Zen, Lab */}
-        <div className="flex items-center gap-2.5 sm:gap-4 text-xs 2xl:text-sm font-medium shrink-0">
+        <div className="aether-top-actions flex items-center gap-2.5 sm:gap-4 text-xs 2xl:text-sm font-medium shrink-0">
           <button
             type="button"
             onClick={handleEqualizerClick}
@@ -193,7 +193,7 @@ export default function TopOpticalBar({ onSelectCity }) {
             title="Atmosphere Lab — Test any weather & character scene"
           >
             <FlaskConical className="w-3.5 h-3.5" />
-            <span className="text-[11px] uppercase tracking-wider">Lab</span>
+            <span className="aether-lab-label-text text-[11px] uppercase tracking-wider">Lab</span>
           </button>
         </div>
       </div>

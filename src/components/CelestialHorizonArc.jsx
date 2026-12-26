@@ -53,10 +53,10 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
   };
 
   return (
-    <div className="fixed bottom-[calc(52px+env(safe-area-inset-bottom))] sm:bottom-[calc(64px+env(safe-area-inset-bottom))] inset-x-0 z-35 px-3 sm:px-8 lg:px-10 pointer-events-auto">
+    <div className="aether-horizon-arc fixed bottom-[calc(52px+env(safe-area-inset-bottom))] sm:bottom-[calc(64px+env(safe-area-inset-bottom))] inset-x-0 z-35 px-3 sm:px-8 lg:px-10 pointer-events-auto">
       <div className="max-w-[min(94vw,1280px)] 2xl:max-w-[1600px] mx-auto">
         {/* Scrubbing readout + Return to Live pill */}
-        <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] 2xl:text-xs font-mono-optical text-white/85 mb-1 optical-text-shadow">
+        <div className="aether-horizon-meta flex items-center justify-between gap-2 text-[10px] sm:text-[11px] 2xl:text-xs font-mono-optical text-white/85 mb-1 optical-text-shadow">
           <span className="shrink-0">{solar?.sunrise ? `☀ ${formatSunTime(solar.sunrise)}` : '24H'}</span>
 
           {isScrubbing ? (
@@ -71,7 +71,7 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
               </span>
             </button>
           ) : (
-            <span className="text-white/75 tracking-wider uppercase text-[9px] sm:text-[10px] truncate text-center">
+            <span className="aether-horizon-hint text-white/75 tracking-wider uppercase text-[9px] sm:text-[10px] truncate text-center">
               Drag orb to preview 24h sky
             </span>
           )}

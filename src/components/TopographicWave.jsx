@@ -84,7 +84,7 @@ export default function TopographicWave({ daily = [] }) {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-8 lg:px-10 py-3.5 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[72dvh] overflow-y-auto animate-optical-bloom"
+      className="aether-wave-sheet fixed inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] z-45 px-3 sm:px-8 lg:px-10 py-3.5 sm:py-5 bg-[#070b14]/94 border-t border-white/15 max-h-[72dvh] overflow-y-auto animate-optical-bloom"
       role="dialog"
       aria-label="7-day weather outlook"
     >
@@ -92,7 +92,7 @@ export default function TopographicWave({ daily = [] }) {
         {/* Header: Title + Wave/List Toggle + Close */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-3 sm:gap-5 min-w-0">
-            <span className="font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.18em] text-white/95 font-medium">
+            <span className="aether-wave-title font-display text-xs sm:text-sm 2xl:text-base uppercase tracking-[0.18em] text-white/95 font-medium">
               7-Day Weather Outlook
             </span>
 

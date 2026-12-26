@@ -56,7 +56,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
   const toggleMetric = (key) => setActiveMetric((prev) => (prev === key ? null : key));
 
   return (
-    <footer className="fixed bottom-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 pointer-events-auto">
+    <footer className="aether-telemetry-strip fixed bottom-0 inset-x-0 z-40 px-3 sm:px-6 lg:px-10 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 pointer-events-auto">
       <div className="max-w-[2200px] mx-auto relative">
         {activeMetric && metricDetails[activeMetric] && (
           <div className="mb-2 px-3 py-1.5 rounded-full bg-[#070b14]/80 border border-white/20 text-[11px] sm:text-xs text-white/90 inline-flex items-center gap-2 max-w-full animate-optical-bloom optical-text-shadow">
@@ -73,7 +73,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
         )}
 
         <div className="border-t border-white/18 pt-2 sm:pt-2.5 flex items-center justify-between gap-3 sm:gap-4 optical-text-shadow">
-          <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-3 sm:gap-5 text-[11px] sm:text-xs 2xl:text-sm font-mono-optical whitespace-nowrap">
+          <div className="aether-telemetry-row flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-3 sm:gap-5 text-[11px] sm:text-xs 2xl:text-sm font-mono-optical whitespace-nowrap">
             {/* Feels & High/Low */}
             <button
               type="button"
@@ -216,7 +216,7 @@ export default function OpticalTelemetryStrip({ current, daily }) {
           <button
             type="button"
             onClick={() => setWaveOpen(!waveOpen)}
-            className={`flex items-center gap-1 font-mono-optical text-[11px] sm:text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
+            className={`aether-telemetry-7d flex items-center gap-1 font-mono-optical text-[11px] sm:text-xs tracking-wider shrink-0 cursor-pointer transition-colors ${
               waveOpen ? 'text-sky-300' : 'text-white/80 hover:text-white'
             }`}
             title="Open 7-Day Weather Forecast"

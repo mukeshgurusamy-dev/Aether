@@ -18,7 +18,7 @@ export default function AtmosphereLabBar() {
 
   return (
     <div
-      className="fixed top-[calc(54px+env(safe-area-inset-top))] sm:top-[calc(60px+env(safe-area-inset-top))] inset-x-0 z-45 px-2.5 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
+      className="aether-lab-bar fixed top-[calc(54px+env(safe-area-inset-top))] sm:top-[calc(60px+env(safe-area-inset-top))] inset-x-0 z-45 px-2.5 sm:px-8 flex justify-center pointer-events-none animate-optical-bloom"
       role="dialog"
       aria-label="Atmosphere Lab weather simulator"
     >
@@ -33,7 +33,7 @@ export default function AtmosphereLabBar() {
               key={p.id}
               type="button"
               onClick={() => applyPreset(p.id)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`aether-lab-pill px-2.5 py-1 rounded-full text-[11px] font-mono-optical whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active
                   ? 'bg-white/25 text-white border border-white/45 font-semibold'
                   : 'bg-transparent text-white/85 border border-transparent hover:text-white hover:bg-white/10 hover:border-white/20'

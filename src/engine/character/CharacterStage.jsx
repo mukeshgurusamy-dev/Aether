@@ -176,7 +176,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       const mobile = w < 768;
 
       const charH = mobile
-        ? Math.max(132, Math.min(h * 0.27, w * 0.48, 260))
+        ? Math.max(108, Math.min(h * 0.25, w * 0.45, 250))
         : h < 500
           ? Math.max(136, Math.min(h * 0.34, 210))
           : Math.max(200, Math.min(h * 0.41, w * 0.34, 720));
@@ -300,7 +300,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
 
       {/* Subtle corner Time-Travel + Replay / Skip control */}
       {!zenMode && (
-        <div className="fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 z-35 flex items-center gap-2 pointer-events-auto">
+        <div className="aether-stage-controls fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 z-35 flex items-center gap-2 pointer-events-auto">
           {soundPrompt && !audioEnabled && (
             <button
               type="button"
@@ -309,7 +309,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
                 setAudioEnabled(true);
                 replayIntro();
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 2xl:px-3.5 2xl:py-1.5 rounded-full bg-sky-400/20 border border-sky-300/45 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-wider text-sky-200 hover:bg-sky-400/30 transition-colors cursor-pointer optical-text-shadow"
+              className="aether-stage-btn inline-flex items-center gap-1.5 px-2.5 py-1 2xl:px-3.5 2xl:py-1.5 rounded-full bg-sky-400/20 border border-sky-300/45 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-wider text-sky-200 hover:bg-sky-400/30 transition-colors cursor-pointer optical-text-shadow"
             >
               <Volume2 className="w-3 h-3" />
               <span>Tap for Sound</span>
@@ -325,7 +325,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
             <button
               type="button"
               onClick={replayIntro}
-              className="inline-flex items-center gap-1.5 px-3 py-1 2xl:px-4 2xl:py-1.5 rounded-full bg-[#070b14]/45 border border-white/20 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest text-white/80 hover:text-white hover:border-white/45 transition-colors cursor-pointer optical-text-shadow"
+              className="aether-stage-btn inline-flex items-center gap-1.5 px-3 py-1 2xl:px-4 2xl:py-1.5 rounded-full bg-[#070b14]/45 border border-white/20 text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest text-white/80 hover:text-white hover:border-white/45 transition-colors cursor-pointer optical-text-shadow"
             >
               <RotateCw className="w-3 h-3" />
               <span>Replay Scene</span>
@@ -334,7 +334,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
             <button
               type="button"
               onClick={skipToIdle}
-              className="text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest px-3 py-1 2xl:px-4 2xl:py-1.5 rounded-full bg-[#070b14]/40 border border-white/20 text-white/80 hover:text-white cursor-pointer optical-text-shadow"
+              className="aether-stage-btn text-[10px] 2xl:text-xs font-mono-optical uppercase tracking-widest px-3 py-1 2xl:px-4 2xl:py-1.5 rounded-full bg-[#070b14]/40 border border-white/20 text-white/80 hover:text-white cursor-pointer optical-text-shadow"
             >
               Skip →
             </button>

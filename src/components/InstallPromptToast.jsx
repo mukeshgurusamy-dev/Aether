@@ -155,11 +155,11 @@ export default function InstallPromptToast() {
 
   return (
     <div
-      className="fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] left-3 sm:left-8 lg:left-10 z-35 max-w-[min(86vw,23rem)] pointer-events-auto animate-optical-bloom"
+      className="aether-install-toast fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] left-3 sm:left-8 lg:left-10 z-35 max-w-[min(86vw,23rem)] pointer-events-auto animate-optical-bloom"
       role="status"
       aria-live="polite"
     >
-      <div className="relative overflow-hidden rounded-2xl bg-[#070b14]/45 backdrop-blur-md border border-white/20 px-3 py-2 shadow-[0_8px_32px_rgba(0,0,0,0.28)] optical-text-shadow">
+      <div className="aether-install-card relative overflow-hidden rounded-2xl bg-[#070b14]/45 backdrop-blur-md border border-white/20 px-3 py-2 shadow-[0_8px_32px_rgba(0,0,0,0.28)] optical-text-shadow">
         <div className="flex items-center gap-2.5">
           {/* App Emblem with live pulse */}
           <div className="relative shrink-0">
@@ -185,13 +185,13 @@ export default function InstallPromptToast() {
           <div className="min-w-0 flex-1">
             {phase === 'idle' ? (
               <>
-                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 truncate">
+                <div className="aether-install-title flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 truncate">
                   <Sparkles className="w-3 h-3 text-sky-300 shrink-0" />
                   <span className="truncate">
                     {deferredPrompt ? 'Install Aether' : 'Add Aether to Home Screen'}
                   </span>
                 </div>
-                <p className="text-[9.5px] sm:text-[10px] font-mono-optical text-white/65 truncate">
+                <p className="aether-install-sub text-[9.5px] sm:text-[10px] font-mono-optical text-white/65 truncate">
                   {deferredPrompt
                     ? 'Instant launch · Fullscreen sky & sound'
                     : 'Tap Share → Add to Home Screen'}
