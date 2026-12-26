@@ -33,6 +33,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
   const skidFiredRef = useRef(false);
   const foleyFiredRef = useRef(false);
   const runStartRef = useRef(0);
+  const walkStartedRef = useRef(false);
 
   const weatherClip = profile?.clip || CHARACTER_CLIPS.sunny;
   const sceneKey = `${profile?.category || 'clear'}:${weatherClip}`;
@@ -59,6 +60,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     skidFiredRef.current = false;
     foleyFiredRef.current = false;
     if (beat === 'beat2_run') {
+      walkStartedRef.current = false;
       runStartRef.current = performance.now();
     }
   }, [introSequenceId, beat, sceneKey]);
@@ -187,7 +189,9 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
       if (curBeat === 'beat1_intro') {
         centerX = startX;
       } else if (curBeat === 'beat2_run') {
-        const elapsed = Math.min(1, Math.max(0, (now - runStartRef.current) / 4600));
+        const elapsed = walkStartedRef.current
+          ? Math.min(1, Math.max(0, (now - runStartRef.current) / 4600))
+          : 0;
         centerX = startX + (endX - startX) * elapsed;
       } else {
         centerX = endX;
@@ -221,7 +225,15 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     return () => unsub();
   }, []);
 
-  const handleTimeUpdate = useCallback(() => {}, []);
+  const handleTimeUpdate = useCallback(
+    (currentTime, _duration, clipSrc) => {
+      if (beat === 'beat2_run' && !walkStartedRef.current && clipSrc === weatherClip) {
+        walkStartedRef.current = true;
+        runStartRef.current = performance.now() - Math.min((currentTime || 0) * 1000, 400);
+      }
+    },
+    [beat, weatherClip]
+  );
 
   const handleEnded = useCallback(() => {
     if (beat === 'beat1_intro') setBeat('beat2_run');

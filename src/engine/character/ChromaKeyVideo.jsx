@@ -141,9 +141,12 @@ export default function ChromaKeyVideo({
   style,
 }) {
   const canvasRef = useRef(null);
-  const videoRef = useRef(null);
-  const preloadVideoRef = useRef(null);
+  const videoARef = useRef(null);
+  const videoBRef = useRef(null);
+  const activeSlotRef = useRef(0);
   const sampleCanvasRef = useRef(null);
+  const getActiveVideo = () => (activeSlotRef.current === 0 ? videoARef.current : videoBRef.current);
+  const getIdleVideo = () => (activeSlotRef.current === 0 ? videoBRef.current : videoARef.current);
   const keyRef = useRef({
     cb: 0.72583,
     cr: 0.86321,
@@ -174,34 +177,28 @@ export default function ChromaKeyVideo({
     onTimeUpdate,
   };
 
-  // Preload next clip paused without burning a second active decoder
+  // Swap active video source using ping-pong dual slots for 0ms preloaded transitions,
+  // then preload the next clip into the idle slot.
   useEffect(() => {
-    const pv = preloadVideoRef.current;
-    if (!pv) return;
-    if (preloadSrc && preloadSrc !== src) {
-      if (pv.getAttribute('data-src') !== preloadSrc) {
-        pv.src = preloadSrc;
-        pv.setAttribute('data-src', preloadSrc);
-        pv.preload = 'auto';
-        pv.load();
-      }
-    } else if (pv.getAttribute('data-src')) {
-      pv.pause();
-      pv.removeAttribute('src');
-      pv.removeAttribute('data-src');
-      pv.load();
-    }
-  }, [preloadSrc, src]);
+    const curActive = getActiveVideo();
+    const curIdle = getIdleVideo();
+    if (!curActive || !src) return;
 
-  // Swap active video source cleanly with instant mobile-safe play() & zero blank flash
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !src) return;
+    let v = curActive;
+    const idleMatches = curIdle && curIdle.getAttribute('data-src') === src && curIdle.readyState >= 2;
+    if (idleMatches) {
+      curActive.pause();
+      activeSlotRef.current = 1 - activeSlotRef.current;
+      v = curIdle;
+    }
 
     const meta = CLIP_META[src] || {};
     const tryUnmute = Boolean(tryUnmuteOnStart || unmuteAudio);
-    v.pause();
-    v.src = src;
+    if (!idleMatches) {
+      v.pause();
+      v.src = src;
+      v.setAttribute('data-src', src);
+    }
     v.muted = !tryUnmute;
     v.volume = 0.65;
     v.playsInline = true;
@@ -210,7 +207,7 @@ export default function ChromaKeyVideo({
     v.currentTime = 0;
 
     const startPlay = () => {
-      if (v.src && !v.src.endsWith(src.split('/').pop())) return;
+      if (v.getAttribute('data-src') !== src) return;
       const p = v.play();
       if (p && typeof p.catch === 'function') {
         p.catch((err) => {
@@ -224,10 +221,11 @@ export default function ChromaKeyVideo({
       }
     };
 
-    // Call play() immediately so mobile browsers register intent, and retry on loadeddata/canplay
     startPlay();
-    v.addEventListener('loadeddata', startPlay, { once: true });
-    v.addEventListener('canplay', startPlay, { once: true });
+    if (!idleMatches) {
+      v.addEventListener('loadeddata', startPlay, { once: true });
+      v.addEventListener('canplay', startPlay, { once: true });
+    }
 
     const handleEnded = () => {
       if (propsRef.current.loop && meta.loopEnd) {
@@ -235,25 +233,40 @@ export default function ChromaKeyVideo({
         v.play().catch(() => {});
         return;
       }
-      if (!propsRef.current.holdLastFrame) {
-        propsRef.current.onEnded?.(src);
-      } else {
-        propsRef.current.onEnded?.(src);
-      }
+      propsRef.current.onEnded?.(src);
     };
 
     v.addEventListener('ended', handleEnded);
+
+    // Preload next clip into the now-idle slot
+    const pv = getIdleVideo();
+    if (pv) {
+      if (preloadSrc && preloadSrc !== src) {
+        if (pv.getAttribute('data-src') !== preloadSrc) {
+          pv.pause();
+          pv.src = preloadSrc;
+          pv.setAttribute('data-src', preloadSrc);
+          pv.preload = 'auto';
+          pv.load();
+        }
+      } else if (pv.getAttribute('data-src')) {
+        pv.pause();
+        pv.removeAttribute('src');
+        pv.removeAttribute('data-src');
+        pv.load();
+      }
+    }
 
     return () => {
       v.removeEventListener('loadeddata', startPlay);
       v.removeEventListener('canplay', startPlay);
       v.removeEventListener('ended', handleEnded);
     };
-  }, [src, loop]);
+  }, [src, preloadSrc, loop]);
 
   // Live sync video audio mute state (for Beat 1 window-break video audio!)
   useEffect(() => {
-    const v = videoRef.current;
+    const v = getActiveVideo();
     if (!v) return;
     if (unmuteAudio) {
       v.muted = false;
@@ -265,7 +278,7 @@ export default function ChromaKeyVideo({
 
   // Update playback rate dynamically (zero foot-sliding in Beat 5)
   useEffect(() => {
-    const v = videoRef.current;
+    const v = getActiveVideo();
     if (!v) return;
     const clamped = Math.max(0.4, Math.min(1.6, playbackRate || 1.0));
     if (Math.abs(v.playbackRate - clamped) > 0.04) {
@@ -276,8 +289,9 @@ export default function ChromaKeyVideo({
   // WebGL2 compositor pipeline
   useEffect(() => {
     const canvas = canvasRef.current;
-    const video = videoRef.current;
-    if (!canvas || !video) return;
+    const videoA = videoARef.current;
+    const videoB = videoBRef.current;
+    if (!canvas || !videoA || !videoB) return;
 
     const gl = canvas.getContext('webgl2', {
       alpha: true,
@@ -296,13 +310,14 @@ export default function ChromaKeyVideo({
       let raf2d = null;
       const draw2d = () => {
         if (!alive2d) return;
+        const video = activeSlotRef.current === 0 ? videoA : videoB;
         if (!document.hidden && video.readyState >= 2 && video.videoWidth > 0) {
           const curSrc = propsRef.current.src;
           const meta = CLIP_META[curSrc] || {};
           if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
             video.currentTime = 0.0;
           }
-          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0);
+          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0, curSrc);
           const targetW = Math.min(video.videoWidth, 480);
           const targetH = Math.round((targetW * video.videoHeight) / video.videoWidth);
           if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -383,7 +398,8 @@ export default function ChromaKeyVideo({
     gl.colorMask(true, true, true, true);
 
     let rafId = null;
-    let rvfcHandle = null;
+    let rvfcA = null;
+    let rvfcB = null;
     let hasNewFrame = false;
     let hasTextureUploaded = false;
     let uploadedSrc = null;
@@ -446,20 +462,31 @@ export default function ChromaKeyVideo({
       }
     };
 
-    // Gate video texture upload to actual 24fps decoded frames via rVFC
-    const onVideoFrame = () => {
+    // Gate video texture upload to actual 24fps decoded frames via rVFC on both ping-pong slots
+    const onFrameA = () => {
       if (!alive) return;
-      hasNewFrame = true;
-      if (typeof video.requestVideoFrameCallback === 'function') {
-        rvfcHandle = video.requestVideoFrameCallback(onVideoFrame);
+      if (activeSlotRef.current === 0) hasNewFrame = true;
+      if (typeof videoA.requestVideoFrameCallback === 'function') {
+        rvfcA = videoA.requestVideoFrameCallback(onFrameA);
       }
     };
-    if (typeof video.requestVideoFrameCallback === 'function') {
-      rvfcHandle = video.requestVideoFrameCallback(onVideoFrame);
+    const onFrameB = () => {
+      if (!alive) return;
+      if (activeSlotRef.current === 1) hasNewFrame = true;
+      if (typeof videoB.requestVideoFrameCallback === 'function') {
+        rvfcB = videoB.requestVideoFrameCallback(onFrameB);
+      }
+    };
+    if (typeof videoA.requestVideoFrameCallback === 'function') {
+      rvfcA = videoA.requestVideoFrameCallback(onFrameA);
+    }
+    if (typeof videoB.requestVideoFrameCallback === 'function') {
+      rvfcB = videoB.requestVideoFrameCallback(onFrameB);
     }
 
     const renderLoop = () => {
       if (!alive) return;
+      const video = activeSlotRef.current === 0 ? videoA : videoB;
       if (!document.hidden && !contextLost && (video.readyState >= 2 || hasTextureUploaded)) {
         const curSrc = propsRef.current.src;
         if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
@@ -468,7 +495,7 @@ export default function ChromaKeyVideo({
           if (propsRef.current.loop && meta.loopEnd && video.currentTime >= meta.loopEnd) {
             video.currentTime = 0.0;
           }
-          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0);
+          propsRef.current.onTimeUpdate?.(video.currentTime, video.duration || 0, video.getAttribute('data-src') || curSrc);
 
           const vw = video.videoWidth;
           const vh = video.videoHeight;
@@ -528,12 +555,18 @@ export default function ChromaKeyVideo({
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (rafId !== null) cancelAnimationFrame(rafId);
-      if (rvfcHandle !== null && typeof video.cancelVideoFrameCallback === 'function') {
-        video.cancelVideoFrameCallback(rvfcHandle);
+      if (rvfcA !== null && typeof videoA.cancelVideoFrameCallback === 'function') {
+        videoA.cancelVideoFrameCallback(rvfcA);
       }
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
+      if (rvfcB !== null && typeof videoB.cancelVideoFrameCallback === 'function') {
+        videoB.cancelVideoFrameCallback(rvfcB);
+      }
+      [videoA, videoB].forEach((vid) => {
+        vid.pause();
+        vid.removeAttribute('src');
+        vid.removeAttribute('data-src');
+        vid.load();
+      });
       gl.deleteTexture(tex);
       gl.deleteProgram(program);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -544,14 +577,14 @@ export default function ChromaKeyVideo({
     <div className={className} style={style}>
       <canvas ref={canvasRef} className="w-full h-full block pointer-events-none" />
       <video
-        ref={videoRef}
+        ref={videoARef}
         style={{ position: 'fixed', width: '2px', height: '2px', opacity: 0.001, pointerEvents: 'none', left: '-10px', top: '-10px' }}
         muted
         playsInline
         preload="auto"
       />
       <video
-        ref={preloadVideoRef}
+        ref={videoBRef}
         style={{ position: 'fixed', width: '2px', height: '2px', opacity: 0.001, pointerEvents: 'none', left: '-10px', top: '-10px' }}
         muted
         playsInline
