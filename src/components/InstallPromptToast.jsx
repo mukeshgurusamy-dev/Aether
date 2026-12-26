@@ -47,6 +47,8 @@ export default function InstallPromptToast() {
   const [phase, setPhase] = useState('idle');
   const [progress, setProgress] = useState(0);
   const progressTimerRef = useRef(null);
+  const hideTimerRef = useRef(null);
+  const manualTimerRef = useRef(null);
 
   useEffect(() => {
     if (isStandaloneApp() || isDismissedRecently()) return;
@@ -76,7 +78,13 @@ export default function InstallPromptToast() {
       window.__aetherInstallPrompt = null;
       setPhase('installed');
       setProgress(100);
-      setTimeout(() => {
+      try {
+        localStorage.setItem(DISMISS_KEY, String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = setTimeout(() => {
         setVisible(false);
         setDeferredPrompt(null);
       }, 2200);
@@ -97,6 +105,8 @@ export default function InstallPromptToast() {
     return () => {
       clearTimeout(revealTimer);
       clearInterval(progressTimerRef.current);
+      clearTimeout(hideTimerRef.current);
+      clearTimeout(manualTimerRef.current);
       window.removeEventListener('aether-install-ready', onReady);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
@@ -107,6 +117,8 @@ export default function InstallPromptToast() {
 
   const handleDismiss = () => {
     clearInterval(progressTimerRef.current);
+    clearTimeout(hideTimerRef.current);
+    clearTimeout(manualTimerRef.current);
     setVisible(false);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
@@ -133,7 +145,8 @@ export default function InstallPromptToast() {
     startProgressAnimation();
     if (!promptEvt) {
       // Smoothly animate preparation percentage before showing the browser menu guide
-      setTimeout(() => {
+      clearTimeout(manualTimerRef.current);
+      manualTimerRef.current = setTimeout(() => {
         clearInterval(progressTimerRef.current);
         setProgress(100);
         setPhase('idle');
@@ -148,7 +161,13 @@ export default function InstallPromptToast() {
         clearInterval(progressTimerRef.current);
         setProgress(100);
         setPhase('installed');
-        setTimeout(() => setVisible(false), 2200);
+        try {
+          localStorage.setItem(DISMISS_KEY, String(Date.now()));
+        } catch {
+          // ignore storage errors
+        }
+        clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = setTimeout(() => setVisible(false), 2200);
       } else {
         clearInterval(progressTimerRef.current);
         setPhase('idle');
@@ -170,7 +189,7 @@ export default function InstallPromptToast() {
 
   return (
     <div
-      className="aether-install-toast fixed bottom-[calc(138px+env(safe-area-inset-bottom))] left-3 sm:left-8 lg:left-10 z-35 max-w-[min(86vw,23rem)] pointer-events-auto animate-optical-bloom"
+      className="aether-install-toast fixed bottom-[calc(176px+env(safe-area-inset-bottom))] sm:bottom-[calc(184px+env(safe-area-inset-bottom))] lg:bottom-[calc(138px+env(safe-area-inset-bottom))] left-3 sm:left-8 lg:left-10 z-35 max-w-[min(86vw,23rem)] pointer-events-auto animate-optical-bloom"
       role="status"
       aria-live="polite"
     >

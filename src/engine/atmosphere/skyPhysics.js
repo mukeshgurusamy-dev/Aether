@@ -11,18 +11,25 @@ import { ineichenLinkeTurbidity, kastenYoungAirMass } from '../../utils/insights
  */
 
 export function computeSolarState(date, lat, lng, overrides = {}) {
-  const pos = SunCalc.getPosition(date, lat, lng);
-  const times = SunCalc.getTimes(date, lat, lng);
-  const moon = SunCalc.getMoonIllumination(date);
-  const moonPos = SunCalc.getMoonPosition(date, lat, lng);
+  const safeDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const safeLat = Number.isFinite(lat) ? lat : 0;
+  const safeLng = Number.isFinite(lng) ? lng : 0;
+  const pos = SunCalc.getPosition(safeDate, safeLat, safeLng);
+  const times = SunCalc.getTimes(safeDate, safeLat, safeLng);
+  const moon = SunCalc.getMoonIllumination(safeDate);
+  const moonPos = SunCalc.getMoonPosition(safeDate, safeLat, safeLng);
 
-  const altitudeDeg = overrides.solarAltOverride ?? pos.altitude;
-  const azimuthDeg = overrides.solarAzOverride ?? pos.azimuth;
+  const rawAlt = overrides.solarAltOverride ?? pos.altitude;
+  const rawAz = overrides.solarAzOverride ?? pos.azimuth;
+  const altitudeDeg = Number.isFinite(rawAlt) ? rawAlt : 35;
+  const azimuthDeg = Number.isFinite(rawAz) ? rawAz : 180;
   const airMass = kastenYoungAirMass(altitudeDeg);
 
   // Determine morning vs evening relative to solar noon
-  const noonTime = times.solarNoon instanceof Date ? times.solarNoon.getTime() : date.getTime();
-  const isMorning = date.getTime() <= noonTime;
+  const noonTime = times.solarNoon instanceof Date && !Number.isNaN(times.solarNoon.getTime())
+    ? times.solarNoon.getTime()
+    : safeDate.getTime();
+  const isMorning = safeDate.getTime() <= noonTime;
 
   return {
     altitudeDeg,

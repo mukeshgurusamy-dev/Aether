@@ -84,7 +84,7 @@ export function formatHourLabel(isoString) {
   if (!isoString) return '';
   const match = isoString.match(/T(\d{2}):(\d{2})/);
   if (!match) return isoString;
-  const h = parseInt(match[1], 10);
+  const h = parseInt(match[1], 10) % 24;
   const m = match[2];
   const ampm = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
@@ -95,7 +95,7 @@ export function formatShortHour(isoString) {
   if (!isoString) return '';
   const match = isoString.match(/T(\d{2})/);
   if (!match) return '';
-  const h = parseInt(match[1], 10);
+  const h = parseInt(match[1], 10) % 24;
   const ampm = h >= 12 ? 'p' : 'a';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}${ampm}`;
@@ -116,6 +116,7 @@ export function parseCityLocalIso(isoString, utcOffsetSeconds = 0) {
 
 export function formatShortDay(isoDate, index) {
   if (index === 0) return 'Today';
+  if (!isoDate) return '';
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
   return new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(dt);
@@ -123,6 +124,7 @@ export function formatShortDay(isoDate, index) {
 
 /** Compute relative offset between a city's IANA timezone and the user's local clock */
 export function getRelativeTimeDelta(date, cityTimezone) {
+  if (!cityTimezone) return '';
   try {
     const parseInTz = (tz) => {
       const f = new Intl.DateTimeFormat('en-US', {
@@ -132,7 +134,7 @@ export function getRelativeTimeDelta(date, cityTimezone) {
         day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
-        hour12: false,
+        hourCycle: 'h23',
       });
       const p = f.formatToParts(date);
       const g = (t) => parseInt(p.find((x) => x.type === t)?.value ?? '0', 10);

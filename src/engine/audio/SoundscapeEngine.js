@@ -226,7 +226,7 @@ class SoundscapeEngine {
       if (this.ctx.state === 'running') {
         this.ctx.suspend().catch(() => {});
       }
-    } else if (this.isEnabled && this.ctx.state === 'suspended') {
+    } else if (this.isEnabled && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
       this.ctx.resume().catch(() => {});
     }
   }
@@ -236,7 +236,7 @@ class SoundscapeEngine {
     if (enabled) {
       this.init();
       if (!this.ctx) return;
-      if (this.ctx.state === 'suspended') {
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
         await this.ctx.resume().catch(() => {});
       }
       if (!this.isEnabled) return;
@@ -498,10 +498,14 @@ class SoundscapeEngine {
   }
 
   // Tactile intro & game SFX: real glass crash + cascading shard pings
-  playGlassShatter() {
+  playGlassShatter(_retried = false) {
     if (!this.ctx || !this.isEnabled) return;
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().then(() => this.playGlassShatter()).catch(() => {});
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+      if (!_retried) {
+        this.ctx.resume().then(() => {
+          if (this.ctx?.state === 'running') this.playGlassShatter(true);
+        }).catch(() => {});
+      }
       return;
     }
     if (this.ctx.state !== 'running') return;
@@ -520,6 +524,9 @@ class SoundscapeEngine {
       crash.connect(hp);
       hp.connect(cg);
       cg.connect(this.masterGain);
+      crash.onended = () => {
+        try { crash.disconnect(); hp.disconnect(); cg.disconnect(); } catch {}
+      };
       crash.start(now, Math.random() * 0.8, 0.2);
     }
 
@@ -535,6 +542,9 @@ class SoundscapeEngine {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
       osc.connect(g);
       g.connect(this.masterGain);
+      osc.onended = () => {
+        try { osc.disconnect(); g.disconnect(); } catch {}
+      };
       osc.start(t0);
       osc.stop(t0 + 0.14);
     });
@@ -561,6 +571,9 @@ class SoundscapeEngine {
     src.connect(bp);
     bp.connect(g);
     g.connect(this.windowFilter);
+    src.onended = () => {
+      try { src.disconnect(); bp.disconnect(); g.disconnect(); } catch {}
+    };
     src.start(now);
     src.stop(now + 0.23);
 
@@ -574,14 +587,21 @@ class SoundscapeEngine {
     tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
     osc.connect(tg);
     tg.connect(this.windowFilter);
+    osc.onended = () => {
+      try { osc.disconnect(); tg.disconnect(); } catch {}
+    };
     osc.start(now + 0.06);
     osc.stop(now + 0.19);
   }
 
-  playSceneFoley(category = 'clear') {
+  playSceneFoley(category = 'clear', _retried = false) {
     if (!this.ctx || !this.isEnabled || !this.whiteBuffer) return;
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().then(() => this.playSceneFoley(category)).catch(() => {});
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+      if (!_retried) {
+        this.ctx.resume().then(() => {
+          if (this.ctx?.state === 'running') this.playSceneFoley(category, true);
+        }).catch(() => {});
+      }
       return;
     }
     if (this.ctx.state !== 'running') return;

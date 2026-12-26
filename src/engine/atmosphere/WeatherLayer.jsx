@@ -305,7 +305,7 @@ export default function WeatherLayer({ current, profile, activeCity }) {
         ctx.save();
         for (let b = 0; b < bands.length; b++) {
           ctx.beginPath();
-          ctx.arc(cx, crestY + radius, radius - b * 7, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.arc(cx, crestY + radius, Math.max(1, radius - b * 7), Math.PI * 1.12, Math.PI * 1.88);
           ctx.strokeStyle = bands[b];
           ctx.lineWidth = 8;
           ctx.stroke();
@@ -395,8 +395,8 @@ export default function WeatherLayer({ current, profile, activeCity }) {
 
       // 8. Nakaya Snow + Bridson 2D Curl-Noise
       if (prof.isSnow) {
-        const activeSnow = Math.floor(MAX_SNOW * Math.max(0.35, prof.snowRate) * pScale);
-        const wetFactor = Math.max(0, Math.min(1, (cur.temperature_2m + 15) / 16)); // wet heavy near 0°C
+        const activeSnow = Math.floor(MAX_SNOW * Math.max(0.35, prof.snowRate ?? 0.5) * pScale);
+        const wetFactor = Math.max(0, Math.min(1, ((cur.temperature_2m ?? 0) + 15) / 16)); // wet heavy near 0°C
         ctx.fillStyle = prof.isNight ? 'rgba(220, 234, 255, 0.78)' : 'rgba(255, 255, 255, 0.88)';
         ctx.beginPath();
         for (let i = 0; i < activeSnow; i++) {
@@ -521,7 +521,8 @@ export default function WeatherLayer({ current, profile, activeCity }) {
       } else {
         runtime.lightningFlash = 0;
         boltFlash = 0;
-        boltTimer = 2.4;
+        boltTimer = 0;
+        nextLightningAt = 2.4;
         boltSegments = [];
       }
 

@@ -92,6 +92,22 @@ export const SUGGESTED_CITIES = [
   },
 ];
 
+async function fetchWithTimeout(url, { signal, headers } = {}, timeoutMs = 10000) {
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort();
+  if (signal) {
+    if (signal.aborted) ctrl.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: ctrl.signal, headers });
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
 export async function searchCities(query, { signal } = {}) {
   const q = (query || '').trim().slice(0, 80);
   if (q.length < 2) return SUGGESTED_CITIES;
@@ -100,21 +116,30 @@ export async function searchCities(query, { signal } = {}) {
     q
   )}&count=8&language=en&format=json`;
 
-  const res = await fetch(url, { signal });
+  const res = await fetchWithTimeout(url, { signal });
   if (!res.ok) throw new Error('City search unavailable');
   const data = await res.json();
   if (!data.results || !Array.isArray(data.results)) return [];
 
-  return data.results.map((r) => ({
-    id: `${r.id || `${r.latitude.toFixed(3)}-${r.longitude.toFixed(3)}`}`,
-    name: r.name,
-    admin1: r.admin1 || '',
-    country: r.country || '',
-    country_code: r.country_code || '',
-    latitude: r.latitude,
-    longitude: r.longitude,
-    timezone: r.timezone || 'UTC',
-  }));
+  return data.results
+    .filter(
+      (r) =>
+        r &&
+        typeof r.name === 'string' &&
+        r.name.trim().length > 0 &&
+        Number.isFinite(r.latitude) &&
+        Number.isFinite(r.longitude)
+    )
+    .map((r) => ({
+      id: `${r.id || `${r.latitude.toFixed(3)}-${r.longitude.toFixed(3)}`}`,
+      name: r.name,
+      admin1: r.admin1 || '',
+      country: r.country || '',
+      country_code: r.country_code || '',
+      latitude: r.latitude,
+      longitude: r.longitude,
+      timezone: r.timezone || 'UTC',
+    }));
 }
 
 export async function reverseLookupCity(lat, lng, { signal } = {}) {
@@ -129,7 +154,7 @@ export async function reverseLookupCity(lat, lng, { signal } = {}) {
       zoom: '10',
     });
     const url = `https://nominatim.openstreetmap.org/reverse?${params.toString()}`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       signal,
       headers: { Accept: 'application/json' },
     });
@@ -164,14 +189,16 @@ export async function reverseLookupCity(lat, lng, { signal } = {}) {
 }
 
 export async function fetchCityWeather(city, { signal, forceRefresh = false } = {}) {
-  const key = `${city.latitude.toFixed(3)},${city.longitude.toFixed(3)}`;
+  const lat = Number(city?.latitude);
+  const lng = Number(city?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    throw new Error('Invalid city coordinates');
+  }
+  const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
   const cached = weatherCache.get(key);
   if (!forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
     return cached.data;
   }
-
-  const lat = city.latitude;
-  const lng = city.longitude;
 
   const forecastParams = new URLSearchParams({
     latitude: String(lat),
@@ -236,8 +263,8 @@ export async function fetchCityWeather(city, { signal, forceRefresh = false } = 
   const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?${aqiParams.toString()}`;
 
   const [forecastRes, aqiRes] = await Promise.all([
-    fetch(forecastUrl, { signal }),
-    fetch(aqiUrl, { signal }).catch(() => null),
+    fetchWithTimeout(forecastUrl, { signal }),
+    fetchWithTimeout(aqiUrl, { signal }).catch(() => null),
   ]);
 
   if (!forecastRes.ok) {
@@ -272,21 +299,21 @@ export async function fetchCityWeather(city, { signal, forceRefresh = false } = 
     next24Hours.push({
       index: i - startIdx,
       time: hourlyTimes[i],
-      temperature_2m: forecast.hourly.temperature_2m?.[i] ?? forecast.current.temperature_2m,
-      apparent_temperature: forecast.hourly.apparent_temperature?.[i] ?? forecast.current.apparent_temperature,
-      relative_humidity_2m: forecast.hourly.relative_humidity_2m?.[i] ?? forecast.current.relative_humidity_2m,
-      dew_point_2m: forecast.hourly.dew_point_2m?.[i] ?? forecast.current.dew_point_2m,
-      precipitation_probability: forecast.hourly.precipitation_probability?.[i] ?? 0,
-      precipitation: forecast.hourly.precipitation?.[i] ?? 0,
-      weather_code: forecast.hourly.weather_code?.[i] ?? forecast.current.weather_code,
-      cloud_cover: forecast.hourly.cloud_cover?.[i] ?? forecast.current.cloud_cover,
-      visibility: forecast.hourly.visibility?.[i] ?? forecast.current.visibility ?? 15000,
-      surface_pressure: forecast.hourly.surface_pressure?.[i] ?? forecast.current.surface_pressure ?? 1013.25,
-      wind_speed_10m: forecast.hourly.wind_speed_10m?.[i] ?? forecast.current.wind_speed_10m,
-      wind_direction_10m: forecast.hourly.wind_direction_10m?.[i] ?? forecast.current.wind_direction_10m,
-      wind_gusts_10m: forecast.hourly.wind_gusts_10m?.[i] ?? forecast.current.wind_gusts_10m,
-      uv_index: forecast.hourly.uv_index?.[i] ?? 0,
-      is_day: forecast.hourly.is_day?.[i] ?? forecast.current.is_day,
+      temperature_2m: forecast.hourly?.temperature_2m?.[i] ?? forecast.current?.temperature_2m ?? 22,
+      apparent_temperature: forecast.hourly?.apparent_temperature?.[i] ?? forecast.current?.apparent_temperature ?? 22,
+      relative_humidity_2m: forecast.hourly?.relative_humidity_2m?.[i] ?? forecast.current?.relative_humidity_2m ?? 55,
+      dew_point_2m: forecast.hourly?.dew_point_2m?.[i] ?? forecast.current?.dew_point_2m ?? 14,
+      precipitation_probability: forecast.hourly?.precipitation_probability?.[i] ?? 0,
+      precipitation: forecast.hourly?.precipitation?.[i] ?? 0,
+      weather_code: forecast.hourly?.weather_code?.[i] ?? forecast.current?.weather_code ?? 0,
+      cloud_cover: forecast.hourly?.cloud_cover?.[i] ?? forecast.current?.cloud_cover ?? 20,
+      visibility: forecast.hourly?.visibility?.[i] ?? forecast.current?.visibility ?? 15000,
+      surface_pressure: forecast.hourly?.surface_pressure?.[i] ?? forecast.current?.surface_pressure ?? 1013.25,
+      wind_speed_10m: forecast.hourly?.wind_speed_10m?.[i] ?? forecast.current?.wind_speed_10m ?? 8,
+      wind_direction_10m: forecast.hourly?.wind_direction_10m?.[i] ?? forecast.current?.wind_direction_10m ?? 180,
+      wind_gusts_10m: forecast.hourly?.wind_gusts_10m?.[i] ?? forecast.current?.wind_gusts_10m ?? 12,
+      uv_index: forecast.hourly?.uv_index?.[i] ?? 0,
+      is_day: forecast.hourly?.is_day?.[i] ?? forecast.current?.is_day ?? 1,
       us_aqi: (aqiIdx !== undefined ? aqi?.hourly?.us_aqi?.[aqiIdx] : null) ?? aqi?.current?.us_aqi ?? null,
       pm2_5: (aqiIdx !== undefined ? aqi?.hourly?.pm2_5?.[aqiIdx] : null) ?? aqi?.current?.pm2_5 ?? null,
       aerosol_optical_depth:
@@ -332,6 +359,10 @@ export async function fetchCityWeather(city, { signal, forceRefresh = false } = 
     fetchedAt: Date.now(),
   };
 
+  if (weatherCache.size >= 50) {
+    const oldestKey = weatherCache.keys().next().value;
+    if (oldestKey !== undefined) weatherCache.delete(oldestKey);
+  }
   weatherCache.set(key, { timestamp: Date.now(), data: payload });
   return payload;
 }

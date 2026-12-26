@@ -57,11 +57,19 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
     holdLastFrame = false;
   }
 
+  const prevBeatForWalkRef = useRef(beat);
+  const prevIntroForWalkRef = useRef(introSequenceId);
+
   useEffect(() => {
     shatterFiredRef.current = false;
     skidFiredRef.current = false;
     foleyFiredRef.current = false;
-    if (beat === 'beat2_run') {
+    const enteredBeat2 =
+      beat === 'beat2_run' &&
+      (prevBeatForWalkRef.current !== 'beat2_run' || prevIntroForWalkRef.current !== introSequenceId);
+    prevBeatForWalkRef.current = beat;
+    prevIntroForWalkRef.current = introSequenceId;
+    if (enteredBeat2) {
       walkStartedRef.current = false;
       runStartRef.current = performance.now();
     }
@@ -297,7 +305,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
           <ChromaKeyVideo
             src={activeSrc}
             preloadSrc={preloadSrc}
-            playKey={`${beat}:${introSequenceId}`}
+            playKey={`${beat === 'beat4_idle' ? 'beat3_wave' : beat}:${introSequenceId}`}
             loop={beat !== 'beat1_intro'}
             holdLastFrame={holdLastFrame}
             unmuteAudio={beat === 'beat1_intro' && audioEnabled}

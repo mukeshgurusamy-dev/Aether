@@ -2,10 +2,10 @@
   "specVersion": "0.91",
   "entries": [
     {
-      "identifier": "urn:air:aethers.app:web:aether-weather",
+      "identifier": "urn:air:aethers.app:web:aethers-weather",
       "displayName": "Aethers — Living Atmospheric Weather",
       "description": "Real-time living weather window with physical sky scattering, interactive wet-glass and frost optics, 24-hour forecast scrubbing, 7-day outlook, and spatial Web Audio.",
-      "type": "application/vnd.aether.webapp+json",
+      "type": "application/vnd.aethers.webapp+json",
       "url": "https://www.aethers.app/llms.txt",
       "representativeQueries": [
         "Check live weather, temperature, wind, and sky conditions for any city",

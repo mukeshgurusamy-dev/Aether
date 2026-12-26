@@ -31,6 +31,7 @@ export default function TopOpticalBar({ onSelectCity }) {
 
   const barRefs = useRef([null, null, null, null]);
   const miniClockRefs = useRef({});
+  const mobileMiniClockRefs = useRef({});
   const spectrumBuf = useRef(new Float32Array(4));
 
   // Update 20 Hz equalizer bars via direct DOM ref mutations (zero React VDOM churn)
@@ -49,13 +50,16 @@ export default function TopOpticalBar({ onSelectCity }) {
       }
     }, 50);
 
-    // Update pinned city mini-clocks once per 15s directly
+    // Update pinned city mini-clocks (desktop & mobile) once per 15s directly
     const updateMiniClocks = () => {
       const d = new Date();
       for (const c of useNowcastStore.getState().pinnedCities) {
         const key = c.id || c.name;
+        const formatted = formatMiniClock(d, c.timezone);
         const el = miniClockRefs.current[key];
-        if (el) el.textContent = formatMiniClock(d, c.timezone);
+        if (el) el.textContent = formatted;
+        const mobEl = mobileMiniClockRefs.current[key];
+        if (mobEl) mobEl.textContent = formatted;
       }
     };
     updateMiniClocks();
@@ -184,13 +188,17 @@ export default function TopOpticalBar({ onSelectCity }) {
 
           <button
             type="button"
-            onClick={toggleZenMode}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleZenMode();
+            }}
             aria-pressed={zenMode}
-            className="hidden sm:flex items-center gap-1 text-white/75 hover:text-white cursor-pointer"
+            aria-label="Toggle Zen Cinema Mode"
+            className="flex items-center gap-1 text-white/75 hover:text-white cursor-pointer"
             title="Zen Cinema Mode (press Z)"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="text-[11px] uppercase tracking-wider">Zen</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="aether-zen-label-text hidden sm:inline text-[11px] uppercase tracking-wider">Zen</span>
           </button>
 
           <button
@@ -203,8 +211,8 @@ export default function TopOpticalBar({ onSelectCity }) {
             }`}
             title="Atmosphere Lab — Test any weather & character scene"
           >
-            <FlaskConical className="w-3.5 h-3.5" />
-            <span className="aether-lab-label-text text-[11px] uppercase tracking-wider">Lab</span>
+            <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+            <span className="aether-lab-label-text hidden sm:inline text-[11px] uppercase tracking-wider">Lab</span>
           </button>
         </div>
       </div>
@@ -233,7 +241,12 @@ export default function TopOpticalBar({ onSelectCity }) {
               >
                 <span className={`w-1 h-1 rounded-full ${isActive ? 'bg-sky-300' : 'bg-white/25'}`} />
                 <span>{c.name}</span>
-                <span className="font-mono-optical text-[9px] sm:text-[10px] opacity-75">
+                <span
+                  ref={(el) => {
+                    mobileMiniClockRefs.current[key] = el;
+                  }}
+                  className="font-mono-optical text-[9px] sm:text-[10px] opacity-75"
+                >
                   {formatMiniClock(new Date(), c.timezone)}
                 </span>
               </button>

@@ -102,6 +102,9 @@ export default function CelestialHorizonArc({ hourly = [], solar, isScrubbing, a
             } else if (e.key === 'Home') {
               e.preventDefault();
               setScrubHour(null);
+            } else if (e.key === 'End') {
+              e.preventDefault();
+              setScrubHour(maxIdx > 0 ? maxIdx : null);
             }
           }}
           onPointerDown={(e) => {

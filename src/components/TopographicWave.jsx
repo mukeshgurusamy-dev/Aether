@@ -81,8 +81,10 @@ export default function TopographicWave({ daily = [] }) {
       .y1((p) => p.yHigh)
       .curve(curveMonotoneX)(pts);
 
-    const strokeStart = tempToOklch(Math.min(...daily.map((d) => d.temp_min)));
-    const strokeEnd = tempToOklch(Math.max(...daily.map((d) => d.temp_max)));
+    const rawMins = daily.map((d) => d.temp_min).filter(Number.isFinite);
+    const rawMaxs = daily.map((d) => d.temp_max).filter(Number.isFinite);
+    const strokeStart = tempToOklch(rawMins.length ? Math.min(...rawMins) : 15);
+    const strokeEnd = tempToOklch(rawMaxs.length ? Math.max(...rawMaxs) : 25);
 
     return { W, H, pts, highLine, lowLine, bandArea, strokeStart, strokeEnd, minVal, maxVal, span };
   }, [daily, unit]);

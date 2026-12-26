@@ -21,13 +21,37 @@ function isValidCity(c) {
   );
 }
 
+function sanitizeCity(c) {
+  if (!isValidCity(c)) return null;
+  const safeStr = (val, max = 80) => (typeof val === 'string' ? val.trim().slice(0, max) : '');
+  const lat = Number(c.latitude);
+  const lng = Number(c.longitude);
+  let tz = safeStr(c.timezone, 64) || 'UTC';
+  try {
+    Intl.DateTimeFormat('en-US', { timeZone: tz });
+  } catch {
+    tz = 'UTC';
+  }
+  return {
+    id: safeStr(String(c.id ?? ''), 80) || `${lat.toFixed(3)}-${lng.toFixed(3)}`,
+    name: safeStr(c.name, 80),
+    admin1: safeStr(c.admin1, 80),
+    country: safeStr(c.country, 80),
+    country_code: safeStr(c.country_code, 8).toUpperCase(),
+    latitude: lat,
+    longitude: lng,
+    timezone: tz,
+    ...(c.isCurrentLocation ? { isCurrentLocation: true } : {}),
+  };
+}
+
 function loadPinned() {
   try {
     const raw = localStorage.getItem(PINNED_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        const clean = parsed.filter(isValidCity).slice(0, 3);
+        const clean = parsed.map(sanitizeCity).filter(Boolean).slice(0, 3);
         if (clean.length > 0) return clean;
       }
     }
@@ -43,7 +67,7 @@ function loadRecent() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.filter(isValidCity).slice(0, 5);
+        return parsed.map(sanitizeCity).filter(Boolean).slice(0, 5);
       }
     }
   } catch {

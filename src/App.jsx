@@ -128,8 +128,8 @@ export default function App() {
     const onKey = (e) => {
       if (useNowcastStore.getState().spotlightOpen) return;
       const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (e.key.toLowerCase() === 'z' && !e.metaKey && !e.ctrlKey) {
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+      if (e.key.toLowerCase() === 'z' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         toggleZenMode();
       } else if (e.key === 'Escape' && useNowcastStore.getState().zenMode) {
         setZenMode(false);
@@ -139,14 +139,22 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggleZenMode, setZenMode]);
 
+  const loadAbortRef = useRef(null);
+  const loadSeqRef = useRef(0);
+
   const loadCity = useCallback(
     async (city, isUserAction = true) => {
       if (isUserAction) userPickedCityRef.current = true;
+      loadAbortRef.current?.abort();
+      const ac = new AbortController();
+      loadAbortRef.current = ac;
+      const seq = ++loadSeqRef.current;
       setWeatherLoading();
       try {
-        const data = await fetchCityWeather(city);
-        setWeatherData(data);
+        const data = await fetchCityWeather(city, { signal: ac.signal });
+        if (seq === loadSeqRef.current) setWeatherData(data);
       } catch (err) {
+        if (err?.name === 'AbortError' || seq !== loadSeqRef.current) return;
         setWeatherError(err?.message || 'Unable to load weather data');
       }
     },
@@ -165,8 +173,12 @@ export default function App() {
           if (perm.state === 'granted') {
             navigator.geolocation.getCurrentPosition(
               async (pos) => {
-                const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
-                if (!unmounted && !userPickedCityRef.current) loadCity(gpsCity, false);
+                try {
+                  const gpsCity = await reverseLookupCity(pos.coords.latitude, pos.coords.longitude);
+                  if (!unmounted && !userPickedCityRef.current) loadCity(gpsCity, false);
+                } catch {
+                  if (!unmounted && !userPickedCityRef.current) loadCity(activeCity, false);
+                }
               },
               () => {
                 if (!unmounted && !userPickedCityRef.current) loadCity(activeCity, false);
@@ -300,9 +312,10 @@ export default function App() {
       current: effectiveCurrent,
       wetBulb,
       aqi: aqiVal,
+      unit,
       nextPrecipHour: upcomingRain ? formatHourLabel(upcomingRain.time) : null,
     });
-  }, [effectiveCurrent, profile, isScrubbing, weatherData]);
+  }, [effectiveCurrent, profile, isScrubbing, weatherData, unit]);
 
   const tempStr = formatTemp(effectiveCurrent?.temperature_2m, unit, false);
   const previewTimeLabel =
@@ -420,7 +433,7 @@ export default function App() {
         </div>
       )}
       {zenMode && (
-        <div className="fixed bottom-4 inset-x-0 z-50 text-center font-mono-optical text-[10px] uppercase tracking-widest text-white/45 pointer-events-none">
+        <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-0 z-50 text-center font-mono-optical text-[10px] uppercase tracking-widest text-white/50 pointer-events-none optical-text-shadow">
           Zen Mode · Tap anywhere or press Z to return
         </div>
       )}

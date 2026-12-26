@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aether-shell-v8';
+const CACHE_NAME = 'aethers-shell-v9';
 const SHELL_URLS = [
   '/',
   '/index.html',
@@ -48,13 +48,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.type === 'basic' && res.status === 200) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put('/index.html', copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() =>
+          caches.match('/index.html').then(
+            (cached) => cached || new Response('Offline', { status: 503, statusText: 'Service Unavailable' })
+          )
+        )
     );
     return;
   }
@@ -72,13 +76,13 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then((cached) => {
         const networkFetch = fetch(request)
           .then((res) => {
-            if (res && res.ok && res.status === 200) {
+            if (res && res.type === 'basic' && res.status === 200) {
               const copy = res.clone();
               caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
             }
             return res;
           })
-          .catch(() => cached);
+          .catch(() => cached || new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
         return cached || networkFetch;
       })
     );

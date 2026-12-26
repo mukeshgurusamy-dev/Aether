@@ -315,7 +315,7 @@ input[type='range'].optical-fader::-moz-range-thumb {
   }
 
   .aether-install-toast {
-    bottom: calc(154px + env(safe-area-inset-bottom));
+    bottom: calc(170px + env(safe-area-inset-bottom));
     left: 0.5rem;
     right: 0.5rem;
     max-width: calc(100vw - 1rem);

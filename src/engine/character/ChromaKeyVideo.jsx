@@ -321,14 +321,17 @@ export default function ChromaKeyVideo({
     };
   }, [preloadSrc, src, playKey]);
 
-  // Live sync video audio mute state (for Beat 1 window-break video audio!)
+  // Live sync video audio mute state (allows muting or unmuting Beat 1 mid-clip)
+  const prevUnmuteRef = useRef(unmuteAudio);
   useEffect(() => {
     const v = getActiveVideo();
+    const wasUnmuted = prevUnmuteRef.current;
+    prevUnmuteRef.current = unmuteAudio;
     if (!v) return;
     if (unmuteAudio) {
       v.muted = false;
       v.volume = 0.65;
-    } else if (!tryUnmuteOnStart) {
+    } else if (wasUnmuted || !tryUnmuteOnStart) {
       v.muted = true;
     }
   }, [unmuteAudio, tryUnmuteOnStart]);
@@ -437,9 +440,20 @@ export default function ChromaKeyVideo({
     let hasNewFrame = false;
     let hasTextureUploaded = false;
     let uploadedSrc = null;
+    let keySampledForClip = false;
     let contextLost = false;
     let alive = true;
     let lastDrawnTime = -1;
+
+    const resetDefaultKey = () => {
+      keyRef.current = {
+        cb: 0.72583,
+        cr: 0.86321,
+        r: 0.94902,
+        g: 0.16471,
+        b: 0.79608,
+      };
+    };
 
     const onContextLost = (e) => {
       e.preventDefault();
@@ -459,29 +473,36 @@ export default function ChromaKeyVideo({
       try {
         if (!sampleCanvasRef.current) {
           const sc = document.createElement('canvas');
-          sc.width = 3;
+          sc.width = 4;
           sc.height = 1;
           sampleCanvasRef.current = sc;
         }
         const sctx = sampleCanvasRef.current.getContext('2d', { willReadFrequently: true });
         const vw = vid.videoWidth;
-        if (!sctx || vw <= 24) return;
-        const pts = [8, Math.floor(vw * 0.5), Math.max(8, vw - 12)];
+        const vh = vid.videoHeight;
+        if (!sctx || vw <= 24 || vh <= 24) return false;
+        // Sample 4 safe outer-margin points (never top-center where hats/umbrellas/glass shards appear)
+        const pts = [
+          [8, 8],
+          [Math.max(8, vw - 12), 8],
+          [8, Math.floor(vh * 0.22)],
+          [Math.max(8, vw - 12), Math.floor(vh * 0.22)],
+        ];
         let rSum = 0;
         let gSum = 0;
         let bSum = 0;
         let count = 0;
         for (let i = 0; i < pts.length; i++) {
-          sctx.drawImage(vid, pts[i], 8, 1, 1, i, 0, 1, 1);
+          sctx.drawImage(vid, pts[i][0], pts[i][1], 1, 1, i, 0, 1, 1);
           const d = sctx.getImageData(i, 0, 1, 1).data;
-          if (d[0] > d[1] + 25 && d[2] > d[1] + 12) {
+          if (d[3] > 200 && d[0] > d[1] + 35 && d[2] > d[1] + 20) {
             rSum += d[0] / 255;
             gSum += d[1] / 255;
             bSum += d[2] / 255;
             count++;
           }
         }
-        if (count > 0) {
+        if (count >= 2) {
           const r = rSum / count;
           const g = gSum / count;
           const b = bSum / count;
@@ -492,10 +513,12 @@ export default function ChromaKeyVideo({
             cb: -0.114572 * r - 0.385428 * g + 0.5 * b + 0.5,
             cr: 0.5 * r - 0.454153 * g - 0.045847 * b + 0.5,
           };
+          return true;
         }
       } catch {
         // ignore cross-origin/read errors
       }
+      return false;
     };
 
     // Gate video texture upload to actual 24fps decoded frames via rVFC on both ping-pong slots
@@ -563,13 +586,17 @@ export default function ChromaKeyVideo({
           const srcSwapped = uploadedSrc !== curSrc;
           if (srcSwapped || hasNewFrame || timeMoved || typeof video.requestVideoFrameCallback !== 'function') {
             if (srcSwapped) {
-              sampleBackdropKey(video);
+              resetDefaultKey();
+              keySampledForClip = sampleBackdropKey(video);
               uploadedSrc = curSrc;
               // Force Mobile Chrome GPU compositor flush on first frame of each clip
               canvas.style.transform = 'translateZ(0.01px)';
               requestAnimationFrame(() => {
                 if (canvas) canvas.style.transform = 'translateZ(0)';
               });
+            } else if (!keySampledForClip && video.currentTime > 0.08) {
+              // Retry backdrop sampling once hardware decoder has flushed frame 3+
+              keySampledForClip = sampleBackdropKey(video);
             }
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
@@ -592,8 +619,8 @@ export default function ChromaKeyVideo({
         const k = keyRef.current;
         gl.uniform2f(loc.uKeyCbCr, k.cb, k.cr);
         gl.uniform3f(loc.uKeyRgb, k.r, k.g, k.b);
-        gl.uniform1f(loc.uSimilarity, 0.195);
-        gl.uniform1f(loc.uSmoothness, 0.095);
+        gl.uniform1f(loc.uSimilarity, 0.215);
+        gl.uniform1f(loc.uSmoothness, 0.105);
         gl.uniform1f(loc.uFloorCrop, meta.floorCrop ?? 0.99);
         gl.uniform1f(loc.uGlowFeather, meta.hasGlowFeather ? 1.0 : 0.0);
         gl.uniform1f(loc.uFlashBoost, meta.isFlashSync ? runtime.lightningFlash : 0.0);

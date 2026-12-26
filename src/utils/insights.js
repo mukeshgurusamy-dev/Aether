@@ -113,7 +113,7 @@ export function getHumidityComfort(rh, dewPointC) {
   return 'Crisp';
 }
 
-export function buildAtmosphericWhisper({ profile, current, wetBulb, aqi, nextPrecipHour }) {
+export function buildAtmosphericWhisper({ profile, current, wetBulb, aqi, unit = 'C', nextPrecipHour }) {
   if (profile.isHail) {
     return 'Icy hail or freezing rain — protect your screen and watch for slick footing.';
   }
@@ -137,10 +137,13 @@ export function buildAtmosphericWhisper({ profile, current, wetBulb, aqi, nextPr
     return `Heavy haze in the air (AQI ${Math.round(aqi)}) — consider a mask outdoors.`;
   }
   if (wetBulb >= 28 || current.temperature_2m >= 38) {
-    return `Intense heat stress (wet-bulb ${Math.round(wetBulb)}°C) — stay hydrated and seek shade.`;
+    const wbVal = unit === 'F' ? `${Math.round((wetBulb * 9) / 5 + 32)}°F` : `${Math.round(wetBulb)}°C`;
+    return `Intense heat stress (wet-bulb ${wbVal}) — stay hydrated and seek shade.`;
   }
   if (profile.isWindy) {
-    return `Strong gusts sweeping through at ${Math.round(current.wind_gusts_10m || current.wind_speed_10m)} km/h — hold onto your hat.`;
+    const rawWind = Number(current.wind_gusts_10m ?? current.wind_speed_10m ?? 0);
+    const windStr = unit === 'F' ? `${Math.round(rawWind * 0.621371)} mph` : `${Math.round(rawWind)} km/h`;
+    return `Strong gusts sweeping through at ${windStr} — hold onto your hat.`;
   }
   if (profile.isAurora) {
     return 'Clear high-latitude sky — watch the horizon for dancing aurora ribbons.';
