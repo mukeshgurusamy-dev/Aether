@@ -300,7 +300,7 @@ export default function CharacterStage({ profile, ambientTint, isScrubbing = fal
 
       {/* Subtle corner Time-Travel + Replay / Skip control */}
       {!zenMode && (
-        <div className="aether-stage-controls fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 left-3 sm:left-auto z-35 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 pointer-events-auto">
+        <div className="aether-stage-controls fixed bottom-[calc(138px+env(safe-area-inset-bottom))] right-3 sm:right-8 lg:right-10 left-3 sm:left-auto z-35 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 pointer-events-auto">
           {soundPrompt && !audioEnabled && (
             <button
               type="button"

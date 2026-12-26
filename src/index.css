@@ -181,8 +181,14 @@ input[type='range'].optical-fader::-moz-range-thumb {
    ========================================================================== */
 @media (max-width: 640px) {
   .aether-stage-controls {
-    bottom: calc(100px + env(safe-area-inset-bottom));
+    bottom: calc(126px + env(safe-area-inset-bottom));
     gap: 0.35rem;
+  }
+  .aether-install-toast {
+    bottom: calc(164px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+    right: 0.75rem;
+    max-width: calc(100vw - 1.5rem);
   }
   .aether-stage-btn,
   .aether-preview-badge {
@@ -280,7 +286,7 @@ input[type='range'].optical-fader::-moz-range-thumb {
   }
 
   .aether-stage-controls {
-    bottom: calc(92px + env(safe-area-inset-bottom));
+    bottom: calc(116px + env(safe-area-inset-bottom));
     left: 0.5rem;
     right: 0.5rem;
     gap: 0.3rem;
@@ -298,7 +304,7 @@ input[type='range'].optical-fader::-moz-range-thumb {
   }
 
   .aether-install-toast {
-    bottom: calc(124px + env(safe-area-inset-bottom));
+    bottom: calc(154px + env(safe-area-inset-bottom));
     left: 0.5rem;
     right: 0.5rem;
     max-width: calc(100vw - 1rem);

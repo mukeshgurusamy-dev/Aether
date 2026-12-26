@@ -164,7 +164,7 @@ export default function InstallPromptToast() {
 
   return (
     <div
-      className="aether-install-toast fixed bottom-[calc(108px+env(safe-area-inset-bottom))] sm:bottom-[calc(124px+env(safe-area-inset-bottom))] left-3 sm:left-8 lg:left-10 z-35 max-w-[min(86vw,23rem)] pointer-events-auto animate-optical-bloom"
+      className="aether-install-toast fixed bottom-[calc(138px+env(safe-area-inset-bottom))] left-3 sm:left-8 lg:left-10 z-35 max-w-[min(86vw,23rem)] pointer-events-auto animate-optical-bloom"
       role="status"
       aria-live="polite"
     >
